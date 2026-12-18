@@ -38,7 +38,8 @@ const isStatementNode = (node) => isSyntaxNode(node) && node.isStatement();
 const addToStatements = ({ onInsertComponent }, component) => {
   const statementNodes = getRoot()
     .getChildren()
-    .map((block) => (isElementNode(block) ? block.getFirstChild() : null))
+    .filter(isElementNode)
+    .map((block) => block.getFirstChild())
     .filter(isStatementNode);
 
   const [firstNode] = statementNodes;

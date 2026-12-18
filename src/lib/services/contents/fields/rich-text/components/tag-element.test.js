@@ -1,5 +1,5 @@
 import { mdxSyntax } from '@sveltia/ui';
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 
 import { fromTagElement, readContent, toTagElement } from './tag-element.js';
 
@@ -151,6 +151,30 @@ describe('fromTagElement() and toTagElement()', () => {
     expect(fromTagElement(source, BADGE, mdxSyntax)).toEqual(props);
     expect(toTagElement(props, BADGE, mdxSyntax)).toBe(source);
     expect(toTagElement({ children: 'a\n b' }, BADGE, mdxSyntax)).toBe('<Badge>a b</Badge>');
+  });
+});
+
+describe('a syntax that doesn’t escape the content', () => {
+  /** @type {any} */
+  const syntax = {
+    tags: {
+      read: vi.fn((/** @type {string} */ source) => ({
+        name: 'Badge',
+        kind: 'open',
+        attributes: {},
+        ...(source.startsWith('[') ? { content: source.slice(1, -1) } : {}),
+      })),
+      write: vi.fn((/** @type {{ children?: string }} */ { children }) => `[${children}]`),
+    },
+  };
+
+  it('writes and reads the content as it is', () => {
+    expect(toTagElement({ children: 'a {b}' }, BADGE, syntax)).toBe('[a {b}]');
+    expect(fromTagElement('[a {b}]', BADGE, syntax)).toEqual({ children: 'a {b}' });
+  });
+
+  it('reads an opening tag that has no content', () => {
+    expect(fromTagElement('x', BADGE, syntax)).toBeUndefined();
   });
 });
 

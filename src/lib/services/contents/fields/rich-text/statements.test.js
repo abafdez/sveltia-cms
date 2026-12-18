@@ -289,6 +289,24 @@ describe('updateStatements()', () => {
     expect(getParagraphs(editor)).toEqual(['import A from "a"', 'b']);
   });
 
+  it('leaves the editor as it is for a syntax without the hook', async () => {
+    const editor = mount(['import A from "a"', 'b'], draft);
+    const update = vi.fn();
+
+    editor.registerUpdateListener(update);
+    updateStatements({
+      syntax: {},
+      component,
+      draft: /** @type {any} */ (draft),
+      locale: 'en',
+      keyPath: 'body',
+    });
+    await new Promise((resolve) => {
+      setTimeout(resolve, 50);
+    });
+    expect(getParagraphs(editor)).toEqual(['import A from "a"', 'b']);
+  });
+
   it('adds to the editor of the root field in the same entry and locale', async () => {
     const syntax = createSyntax();
     const other = { id: 'b' };
