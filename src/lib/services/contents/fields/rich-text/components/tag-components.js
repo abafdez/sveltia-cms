@@ -1,42 +1,85 @@
 /**
- * Editor components written as JSX elements, like `<Callout type="info">…</Callout>`, which have
- * the `jsx` option instead of `pattern`, `fromBlock` and `toBlock`.
+ * Editor components written as tags of a syntax, like `<Callout type="info">…</Callout>` in MDX or
+ * `{{< note >}}…{{< /note >}}` in Hugo, which have the `tag` option, or the `jsx` one for MDX,
+ * instead of `pattern`, `fromBlock` and `toBlock`.
  */
 
-import { findSyntaxTokens, mdxSyntax } from '@sveltia/ui';
+import { findSyntaxTokens } from '@sveltia/ui';
 
 import {
   fromTagElement,
   toTagElement,
+  VARIANT_FIELD_NAME,
 } from '$lib/services/contents/fields/rich-text/components/tag-element';
+import { findSyntax } from '$lib/services/contents/fields/rich-text/syntax';
 import { createMatcher } from '$lib/services/utils/regex';
 
 /**
  * @import { TagComponent } from '$lib/services/contents/fields/rich-text/components/tag-element';
+ * @import { TextEditorSyntax } from '@sveltia/ui';
  * @import { SyntaxToken, ResolvedEditorComponentDefinition } from '$lib/types/private';
  * @import {
  * CustomEditorComponentDefinition,
  * JsxEditorComponentDefinition,
+ * TagComponentOptions,
+ * TagEditorComponentDefinition,
  * } from '$lib/types/public';
  */
 
 /**
- * Check if the given component definition has the `jsx` option.
- * @param {{ jsx?: any } | CustomEditorComponentDefinition | undefined} definition Definition passed
- * to the `CMS.registerEditorComponent()` API.
- * @returns {definition is JsxEditorComponentDefinition} Result.
+ * Name of the syntax of the `jsx` option, which is the shorthand of a `tag` option for MDX.
+ */
+const JSX_SYNTAX_NAME = 'mdx';
+/**
+ * Names of the components already reported as unusable, so each is only once.
+ * @type {Set<string>}
+ */
+const reportedIds = new Set();
+
+/**
+ * Check if the given component definition is written as a tag, with the `tag` option or the `jsx`
+ * shorthand.
+ * @param {{ jsx?: any, tag?: any } | CustomEditorComponentDefinition | undefined} definition
+ * Definition passed to the `CMS.registerEditorComponent()` API, or a resolved one.
+ * @returns {definition is JsxEditorComponentDefinition | TagEditorComponentDefinition} Result.
  */
 export const isTagComponent = (definition) =>
-  !!definition && 'jsx' in definition && definition.jsx !== undefined;
+  !!definition &&
+  (('jsx' in definition && definition.jsx !== undefined) ||
+    ('tag' in definition && definition.tag !== undefined));
+
+/**
+ * Get the options of the tag of a component: the `tag` option, or the `jsx` one, which is the same
+ * as `tag` with the MDX syntax.
+ * @param {JsxEditorComponentDefinition | TagEditorComponentDefinition} definition Definition.
+ * @returns {TagComponentOptions} Options.
+ */
+export const getTagOptions = (definition) => {
+  const { jsx, tag } = /** @type {Record<string, any>} */ (definition);
+
+  return tag ?? { syntax: JSX_SYNTAX_NAME, name: jsx.name, inline: jsx.inline };
+};
+
+/**
+ * Get the syntax of the tag of a component, if it’s registered and can read and write tags.
+ * @param {{ tag: TagComponentOptions }} component Component.
+ * @returns {TextEditorSyntax | undefined} Syntax.
+ */
+const getTagSyntax = ({ tag }) => {
+  const syntax = findSyntax(tag.syntax);
+
+  return syntax?.tags ? syntax : undefined;
+};
 
 /**
  * Find the tags of the given element.
  * @param {string} text Text.
  * @param {string} elementName Name of the element.
+ * @param {TextEditorSyntax} syntax Syntax.
  * @returns {SyntaxToken[]} Tags in the order they appear.
  */
-const findTags = (text, elementName) =>
-  findSyntaxTokens(text, mdxSyntax).tokens.filter(
+const findTags = (text, elementName, syntax) =>
+  findSyntaxTokens(text, syntax).tokens.filter(
     ({ type, name }) => type === 'tag' && name === elementName,
   );
 
@@ -64,20 +107,21 @@ const findElementEnd = (tags, index) => {
  * Match the component at the given position.
  * @param {string} text Text.
  * @param {TagComponent} component Component.
+ * @param {TextEditorSyntax} syntax Syntax.
  * @param {number} start Index of the element.
  * @param {number} end Index right after the element.
  * @returns {RegExpExecArray | undefined} Match like that of a regular expression that captures the
  * whole element, or `undefined` if the element isn’t an instance of the component.
  */
-const matchElement = (text, component, start, end) => {
+const matchElement = (text, component, syntax, start, end) => {
   const source = text.slice(start, end);
 
   // An inline element is within a line, and a block takes whole lines
-  const isInPlace = component.jsx.inline
+  const isInPlace = component.tag.inline
     ? !source.includes('\n')
     : (start === 0 || text[start - 1] === '\n') && /^[ \t]*(?:\n|$)/.test(text.slice(end));
 
-  return isInPlace && fromTagElement(source, component, mdxSyntax)
+  return isInPlace && fromTagElement(source, component, syntax)
     ? /** @type {RegExpExecArray} */ (
         Object.assign([source, source], { index: start, input: text, groups: undefined })
       )
@@ -92,20 +136,21 @@ const matchElement = (text, component, start, end) => {
  * @returns {RegExpExecArray[]} Matches in the order they appear.
  */
 export const findTagMatches = (text, component) => {
-  const { name } = component.jsx;
+  const { name } = component.tag;
+  const syntax = getTagSyntax(component);
 
-  if (!text.includes(`<${name}`)) {
+  if (!syntax || !text.includes(name)) {
     return [];
   }
 
-  const tags = findTags(text, name);
+  const tags = findTags(text, name, syntax);
   /** @type {RegExpExecArray[]} */
   const matches = [];
   let lastEnd = 0;
 
   tags.forEach(({ start, kind }, index) => {
     const end = start < lastEnd || kind === 'close' ? undefined : findElementEnd(tags, index);
-    const match = end ? matchElement(text, component, start, end) : undefined;
+    const match = end ? matchElement(text, component, syntax, start, end) : undefined;
 
     if (match) {
       matches.push(match);
@@ -125,9 +170,15 @@ export const findTagMatches = (text, component) => {
  * @returns {RegExpExecArray | undefined} Match.
  */
 const matchAtStart = (text, component) => {
-  const { name } = component.jsx;
+  const { name } = component.tag;
+  const syntax = getTagSyntax(component);
 
-  if (!text.startsWith(`<${name}`) || !/[\s/>]/.test(text[name.length + 1])) {
+  // Most lines aren’t the start of an element, which the syntax doesn’t have to read to tell
+  if (
+    !syntax ||
+    !syntax.startCharacters.includes(text[0]) ||
+    !text.slice(0, name.length + 32).includes(name)
+  ) {
     return undefined;
   }
 
@@ -140,12 +191,12 @@ const matchAtStart = (text, component) => {
 
     length = breakIndex === -1 ? text.length : breakIndex;
 
-    const tags = findTags(text.slice(0, length), name);
+    const tags = findTags(text.slice(0, length), name, syntax);
 
     end = tags[0]?.start === 0 ? findElementEnd(tags, 0) : undefined;
   }
 
-  return end ? matchElement(text, component, 0, end) : undefined;
+  return end ? matchElement(text, component, syntax, 0, end) : undefined;
 };
 
 /**
@@ -154,8 +205,8 @@ const matchAtStart = (text, component) => {
  * @param {TagComponent} component Component.
  * @returns {RegExp} Regular expression.
  */
-const createJsxPattern = (component) => {
-  const { inline } = component.jsx;
+const createTagPattern = (component) => {
+  const { inline } = component.tag;
 
   return createMatcher(new RegExp('(?!)', inline ? '' : 'm'), (text) =>
     inline ? findTagMatches(text, component)[0] : matchAtStart(text, component),
@@ -163,27 +214,64 @@ const createJsxPattern = (component) => {
 };
 
 /**
- * Convert the definition of a component with the `jsx` option to the shape of any other field-based
- * one, so the editor and the preview can handle it the same way.
- * @param {JsxEditorComponentDefinition} definition Definition passed to the
- * `CMS.registerEditorComponent()` API.
+ * Convert the definition of a component with the `tag` or `jsx` option to the shape of any other
+ * field-based one, so the editor and the preview can handle it the same way. A component with the
+ * `variant` option gets a hidden field to keep the variant of a tag it has read, which is written
+ * back as it was.
+ * @param {JsxEditorComponentDefinition | TagEditorComponentDefinition} definition Definition passed
+ * to the `CMS.registerEditorComponent()` API.
  * @returns {ResolvedEditorComponentDefinition} Resolved definition.
  */
-export const resolveTagComponent = (definition) => ({
-  ...definition,
-  pattern: createJsxPattern(definition),
-  /**
-   * Get the field values. The whole element is captured as well, because the match itself can have
-   * placeholders of the editor.
-   * @param {RegExpMatchArray} match Match.
-   * @returns {Record<string, any>} Values.
-   */
-  fromBlock: ([, source]) =>
-    /** @type {Record<string, any>} */ (fromTagElement(source, definition, mdxSyntax)),
-  /**
-   * Write the element.
-   * @param {Record<string, any>} props Field values.
-   * @returns {string} Source.
-   */
-  toBlock: (props) => toTagElement(props, definition, mdxSyntax),
-});
+export const resolveTagComponent = (definition) => {
+  const tag = getTagOptions(definition);
+  const component = { tag, fields: definition.fields };
+
+  if (!getTagSyntax(component) && !reportedIds.has(definition.id)) {
+    reportedIds.add(definition.id);
+
+    // eslint-disable-next-line no-console
+    console.warn(
+      `The editor component “${definition.id}” is written as a tag of the “${tag.syntax}” ` +
+        'syntax, which isn’t registered with `CMS.registerEditorSyntax()` or has no `tags`, ' +
+        'so the component is not available',
+    );
+  }
+
+  const fields = tag.variant
+    ? [
+        ...definition.fields,
+        /** @type {import('$lib/types/public').Field} */ ({
+          name: VARIANT_FIELD_NAME,
+          widget: 'hidden',
+          default: tag.variant,
+        }),
+      ]
+    : definition.fields;
+
+  const resolved = { ...definition, tag, fields };
+
+  return {
+    ...resolved,
+    pattern: createTagPattern(resolved),
+    /**
+     * Get the field values. The whole element is captured as well, because the match itself can
+     * have placeholders of the editor.
+     * @param {RegExpMatchArray} match Match.
+     * @returns {Record<string, any>} Values.
+     */
+    fromBlock: ([, source]) =>
+      /** @type {Record<string, any>} */ (
+        fromTagElement(source, resolved, /** @type {TextEditorSyntax} */ (getTagSyntax(resolved)))
+      ),
+    /**
+     * Write the element.
+     * @param {Record<string, any>} props Field values.
+     * @returns {string} Source.
+     */
+    toBlock: (props) => {
+      const syntax = getTagSyntax(resolved);
+
+      return syntax ? toTagElement(props, resolved, syntax) : '';
+    },
+  };
+};

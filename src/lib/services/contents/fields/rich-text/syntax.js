@@ -1,6 +1,6 @@
 import { customEditorSyntaxRegistry } from '$lib/services/api/registries';
 import { cmsConfig } from '$lib/services/config';
-import { getRootFieldName } from '$lib/services/contents/fields/rich-text/options';
+import { getRootFieldName } from '$lib/services/contents/fields/rich-text/components/utils';
 import { mdxEditorSyntax } from '$lib/services/contents/fields/rich-text/syntaxes/mdx';
 
 /**
@@ -21,18 +21,22 @@ import { mdxEditorSyntax } from '$lib/services/contents/fields/rich-text/syntaxe
 const reportedNames = new Set();
 
 /**
- * Get a syntax by its name: `mdx`, or one registered with `CMS.registerEditorSyntax()`. The
+ * Find a syntax by its name: `mdx`, or one registered with `CMS.registerEditorSyntax()`. The
  * registry is read when it’s needed, so a syntax registered after the CMS is loaded is found.
  * @param {string} name Syntax name.
- * @returns {CmsEditorSyntax | undefined} Syntax, or `undefined` if there is none. It’s reported
- * once.
+ * @returns {CmsEditorSyntax | undefined} Syntax, or `undefined` if there is none.
+ */
+export const findSyntax = (name) =>
+  name === mdxEditorSyntax.name ? mdxEditorSyntax : customEditorSyntaxRegistry.get(name);
+
+/**
+ * Get the syntax of a field by its name. Unlike {@link findSyntax}, it reports a name that isn’t
+ * registered, once.
+ * @param {string} name Syntax name.
+ * @returns {CmsEditorSyntax | undefined} Syntax, or `undefined` if there is none.
  */
 const getSyntaxByName = (name) => {
-  if (name === mdxEditorSyntax.name) {
-    return mdxEditorSyntax;
-  }
-
-  const syntax = customEditorSyntaxRegistry.get(name);
+  const syntax = findSyntax(name);
 
   if (!syntax && !reportedNames.has(name)) {
     reportedNames.add(name);

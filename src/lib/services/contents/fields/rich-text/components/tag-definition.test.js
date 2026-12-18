@@ -31,8 +31,40 @@ describe('validateTagDefinition()', () => {
     ['can’t be used with', create({ name: 'A' }, [], { pattern: /a/ })],
     ['attribute name', create({ name: 'A' }, [{ name: 'b c' }])],
     ['children', create({ name: 'A' }, [{ name: 'children', widget: 'number' }])],
+    ['`definition.tag`', { ...create({ name: 'A' }), tag: { syntax: 'a', name: 'b' } }],
+    ['tag', { id: 'a', fields: [], tag: 'a' }],
+    ['tag.syntax', { id: 'a', fields: [], tag: { name: 'a' } }],
+    ['tag.name', { id: 'a', fields: [], tag: { syntax: 'a', name: 'a b' } }],
+    ['tag.inline', { id: 'a', fields: [], tag: { syntax: 'a', name: 'a', inline: 1 } }],
+    ['tag.variant', { id: 'a', fields: [], tag: { syntax: 'a', name: 'a', variant: '' } }],
+    [
+      '`definition.tag` can’t',
+      { id: 'a', fields: [], tag: { syntax: 'a', name: 'a' }, toBlock: 1 },
+    ],
+    ['position', create({ name: 'A' }, [{ name: 'b', position: -1 }])],
+    ['position', create({ name: 'A' }, [{ name: 'b', position: 1.5 }])],
+    [
+      'unique',
+      create({ name: 'A' }, [
+        { name: 'b', position: 1 },
+        { name: 'c', position: 1 },
+      ]),
+    ],
+    ['can’t have the `position`', create({ name: 'A' }, [{ name: 'children', position: 0 }])],
   ])('rejects an invalid option: %s', (message, definition) => {
     expect(() => validateTagDefinition(definition)).toThrow(message);
+  });
+});
+
+describe('validateTagDefinition() with the `tag` option', () => {
+  it('accepts a definition, with any name for a field with a position', () => {
+    expect(() =>
+      validateTagDefinition({
+        id: 'a',
+        tag: { syntax: 'hugo', name: 'note', inline: false, variant: '%' },
+        fields: [{ name: 'a b', position: 0 }, { name: 'c' }, { name: 'children', widget: 'text' }],
+      }),
+    ).not.toThrow();
   });
 });
 
@@ -56,5 +88,14 @@ describe('limitInlineContent()', () => {
     expect(getMultiline({ name: 'A', inline: true }, 'text')).toBeUndefined();
     expect(getMultiline({ name: 'A' }, 'richtext')).toBeUndefined();
     expect(getMultiline(undefined, 'richtext')).toBeUndefined();
+
+    const definition = {
+      id: 'a',
+      tag: { syntax: 'a', name: 'a', inline: true },
+      fields: [{ name: 'children', widget: 'richtext' }],
+    };
+
+    limitInlineContent(/** @type {any} */ (definition));
+    expect(/** @type {any} */ (definition.fields[0]).multiline).toBe(false);
   });
 });

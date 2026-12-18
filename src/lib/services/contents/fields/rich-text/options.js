@@ -11,10 +11,13 @@ import {
   getCustomImageComponentId,
   getImageComponentId,
 } from '$lib/services/contents/fields/rich-text/components/image';
-import { supportsHTML } from '$lib/services/contents/fields/rich-text/components/utils';
+import {
+  supportsHTML,
+  supportsSyntax,
+} from '$lib/services/contents/fields/rich-text/components/utils';
 
 /**
- * @import { TextEditorNodeType } from '@sveltia/ui';
+ * @import { TextEditorNodeType, TextEditorSyntax } from '@sveltia/ui';
  * @import { ResolvedEditorComponentDefinition } from '$lib/types/private';
  * @import {
  * MarkdownField,
@@ -94,18 +97,13 @@ export const resolveAllowNestedComponents = (fieldConfig) =>
   true;
 
 /**
- * Get the name of the root field from the key path of a field within an editor component.
- * @param {string} keyPath Key path, e.g. `body:c55:content`.
- * @returns {string} Field name, e.g. `body`.
- */
-export const getRootFieldName = (keyPath) => /** @type {string} */ (keyPath.match(/^[^:]+/)?.[0]);
-
-/**
  * Get the definitions of the editor components available in a rich text editor.
  * @param {object} args Arguments.
  * @param {MarkdownField | RichTextField} args.fieldConfig Field configuration.
  * @param {RichTextValueFormat} args.format Value format. Only the components with HTML syntax can
  * be used in HTML.
+ * @param {TextEditorSyntax | undefined} [args.syntax] Syntax of the field. A component written as
+ * a tag is only available with the syntax of the tag.
  * @param {boolean | 'exclude_self'} args.allowNestedComponents Resolved `allow_nested_components`
  * option. See {@link resolveAllowNestedComponents}.
  * @param {boolean} args.inEditorComponent Whether the editor is within an editor component.
@@ -115,6 +113,7 @@ export const getRootFieldName = (keyPath) => /** @type {string} */ (keyPath.matc
 export const getAvailableComponentDefs = ({
   fieldConfig,
   format,
+  syntax,
   allowNestedComponents,
   inEditorComponent,
   parentComponentNames,
@@ -126,6 +125,7 @@ export const getAvailableComponentDefs = ({
   return (
     getEditorComponentDefs(fieldConfig)
       .filter((def) => format !== 'html' || supportsHTML(def))
+      .filter((def) => supportsSyntax(def, syntax))
       // Compare the definition IDs, because the parent component names are the IDs, which are
       // prefixed for custom components, e.g. `x-youtube`
       .filter(

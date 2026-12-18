@@ -9,7 +9,7 @@ import { fromTagElement, readContent, toTagElement } from './tag-element.js';
  */
 const CARD = {
   id: 'card',
-  jsx: { name: 'Card' },
+  tag: { syntax: 'mdx', name: 'Card' },
   fields: [
     { name: 'title' },
     { name: 'size', widget: 'number' },
@@ -47,12 +47,12 @@ const CARD = {
 /** @type {any} */
 const BADGE = {
   id: 'badge',
-  jsx: { name: 'Badge', inline: true },
+  tag: { syntax: 'mdx', name: 'Badge', inline: true },
   fields: [{ name: 'color' }, { name: 'children' }],
 };
 
 /** @type {any} */
-const TWEET = { id: 'tweet', jsx: { name: 'Tweet' }, fields: [{ name: 'id' }] };
+const TWEET = { id: 'tweet', tag: { syntax: 'mdx', name: 'Tweet' }, fields: [{ name: 'id' }] };
 
 describe('fromTagElement() and toTagElement()', () => {
   it.each([

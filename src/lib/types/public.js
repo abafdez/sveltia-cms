@@ -617,6 +617,10 @@
  * locale code, taking precedence over `label`. The editor shows the label for the locale being
  * edited; elsewhere, the label for the UI locale is used. See the
  * [documentation](https://sveltiacms.app/docs/i18n/options#localized-field-options) for details.
+ * @property {number} [position] Only for a field of an editor component written as a tag with the
+ * `tag` option: the position of the parameter the field is written as, starting with `0`, in a
+ * syntax where the parameters of a tag are not named, like `{{< youtube "ID" >}}`. Without it, the
+ * field is an attribute with the name of the field. A position can be used once in a component.
  * @property {string} [comment] Comment to be written before the field in a YAML file or YAML front
  * matter, for developers reading the file. It’s not displayed in the editor UI; use `hint` for
  * that. A line break can be given as `\n`. The comment on a subfield of an Object field is written
@@ -3627,12 +3631,43 @@
  */
 
 /**
+ * Options for an editor component written as a tag of a syntax.
+ * @typedef {object} TagComponentOptions
+ * @property {string} syntax Name of the syntax the tag is written in, like `mdx`, or one registered
+ * with `CMS.registerEditorSyntax()`, which must have `tags`. The component is only available in the
+ * fields with this syntax. The syntax can be registered after the component.
+ * @property {string} name Name of the tag, e.g. `note` for `{{< note >}}`.
+ * @property {boolean} [inline] Whether the tag is within a line of text, e.g. an icon or a badge,
+ * rather than a block on lines of its own. Default: `false`.
+ * @property {string} [variant] Form of the tag, if the syntax has more than one, e.g. `%` for
+ * `{{% note %}}` in Hugo. A tag already in the field is written back in the form it was read in,
+ * and one inserted from the toolbar takes this one, or the first form of the syntax. Without it,
+ * only a tag with no form is available. Default: none.
+ * @see https://sveltiacms.app/docs/api/editor-components
+ */
+
+/**
+ * Custom rich text editor component written as a tag of a syntax, like `{{< note >}}` of Hugo or
+ * `<Callout type="info">` of MDX. It has the same options as an {@link EditorComponentDefinition},
+ * but the `tag` option takes the place of `pattern`, `fromBlock` and `toBlock`: each field is an
+ * attribute with the same name, or the parameter at its `position`, while a field named `children`
+ * is the content between the tags. A tag can contain itself. One with anything that can’t be edited
+ * with the fields, e.g. an attribute without a field, is left as it is. The component is only
+ * available in the RichText fields with the syntax of the tag.
+ * @typedef {Omit<EditorComponentDefinition, 'pattern' | 'fromBlock' | 'toBlock'> &
+ * { tag: TagComponentOptions }} TagEditorComponentDefinition
+ * @see https://sveltiacms.app/docs/api/editor-components
+ */
+
+/**
  * Custom rich text editor component written as a JSX element, like `<Callout type="info">`. It has
  * the same options as an {@link EditorComponentDefinition}, but the `jsx` option takes the place of
  * `pattern`, `fromBlock` and `toBlock`: each field is an attribute with the same name, while a
  * field named `children` is the content between the tags. An element can contain itself. An element
  * with anything that can’t be edited with the fields, e.g. `{...props}`, an expression other than a
- * literal, or an attribute without a field, is left as it is.
+ * literal, or an attribute without a field, is left as it is. It’s the same as the `tag` option
+ * with the `mdx` syntax, which also takes the `import` statement the element needs. Not to be used
+ * with `tag`.
  * @typedef {Omit<EditorComponentDefinition, 'pattern' | 'fromBlock' | 'toBlock'> &
  * { jsx: JsxComponentOptions }} JsxEditorComponentDefinition
  * @see https://sveltiacms.app/docs/api/editor-components
@@ -3717,10 +3752,10 @@
 
 /**
  * Custom rich text editor component options passed to `CMS.registerEditorComponent()`: either a
- * field-based component, one written as a JSX element with the `jsx` option, or a pattern-based
- * inline component with the `type` option set to `inline`.
- * @typedef {EditorComponentDefinition | JsxEditorComponentDefinition |
- * InlineEditorComponentDefinition}
+ * field-based component, one written as a tag with the `tag` option, or as a JSX element with the
+ * `jsx` option, or a pattern-based inline component with the `type` option set to `inline`.
+ * @typedef {EditorComponentDefinition | TagEditorComponentDefinition |
+ * JsxEditorComponentDefinition | InlineEditorComponentDefinition}
  * CustomEditorComponentDefinition
  */
 

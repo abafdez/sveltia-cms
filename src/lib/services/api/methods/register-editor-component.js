@@ -24,6 +24,7 @@ import { isNonEmptyString } from '$lib/services/utils/string';
  * EditorComponentDefinition,
  * InlineEditorComponentDefinition,
  * JsxEditorComponentDefinition,
+ * TagEditorComponentDefinition,
  * } from '../../../types/public';
  */
 // Don’t use `$lib` in `from` above, or type declarations will not be exported
@@ -62,8 +63,8 @@ const validateInlineDefinition = (definition) => {
 
 /**
  * Validate the options of a field-based component.
- * @param {EditorComponentDefinition | JsxEditorComponentDefinition} definition Component
- * definition.
+ * @param {EditorComponentDefinition | JsxEditorComponentDefinition |
+ * TagEditorComponentDefinition} definition Component definition.
  */
 const validateBlockDefinition = (definition) => {
   assertOptionalFunction(definition.toPreview, 'toPreview');
@@ -109,12 +110,13 @@ const validateBlockDefinition = (definition) => {
  * which has no fields.
  * @param {CustomEditorComponentDefinition} definition Component definition.
  * @throws {TypeError} If `definition` is not an object, `id` is not a non-empty string, `label` is
- * given but not a non-empty string, `pattern` is not a regular expression without the `jsx` option,
- * `toPreview` is given but not a function, or the other options are invalid. A field-based
- * component must have `toBlock` as a function or a valid `jsx` option, `fields` as an array and
- * `onInsert` as a function if given, and the HTML options must be valid: `htmlSelector`,
- * `fromBlockHTML` and `toBlockHTML` must be given together, and `htmlSelector` must be a valid CSS
- * selector naming the element types it matches. An inline component must have `toInline` as a
+ * given but not a non-empty string, `pattern` is not a regular expression without the `jsx` or
+ * `tag` option, `toPreview` is given but not a function, or the other options are invalid. A
+ * field-based component must have `toBlock` as a function or a valid `jsx` or `tag` option,
+ * `fields` as an array and `onInsert` as a function if given, and the HTML options must be valid:
+ * `htmlSelector`, `fromBlockHTML` and `toBlockHTML` must be given together, and `htmlSelector` must
+ * be a valid CSS selector naming the element types it matches. An inline component must have
+ * `toInline` as a
  * function, `fromInline`, `onInsert` and `onEdit` must be functions if given, and `trigger` must be
  * a non-empty string if given.
  * @see https://decapcms.org/docs/custom-widgets/#registereditorcomponent

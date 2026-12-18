@@ -33,6 +33,7 @@
  * ImagePropertyOptions,
  * InlineEditorComponentDefinition,
  * JsxComponentOptions,
+ * TagComponentOptions,
  * ListFieldWithSubFields,
  * LocaleCode,
  * MediaField,
@@ -2917,10 +2918,12 @@
 /**
  * Editor component definition resolved with `getComponentDef()`. A pattern-based inline component
  * is converted to the shape of a field-based one without fields, with its own options kept in
- * `inlinePattern`. One written as a JSX element gets a `pattern`, `fromBlock` and `toBlock`.
+ * `inlinePattern`. One written as a tag, with the `tag` option or the `jsx` shorthand, gets a
+ * `pattern`, `fromBlock` and `toBlock`, and its `tag` is always there, the `jsx` one resolved.
  * @typedef {EditorComponentDefinition & {
  * inlinePattern?: InlinePatternOptions,
  * jsx?: JsxComponentOptions,
+ * tag?: TagComponentOptions,
  * }} ResolvedEditorComponentDefinition
  */
 

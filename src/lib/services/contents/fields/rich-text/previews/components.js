@@ -9,7 +9,10 @@ import {
   findTagMatches,
   isTagComponent,
 } from '$lib/services/contents/fields/rich-text/components/tag-components';
-import { supportsHTML } from '$lib/services/contents/fields/rich-text/components/utils';
+import {
+  supportsHTML,
+  supportsSyntax,
+} from '$lib/services/contents/fields/rich-text/components/utils';
 import {
   getImageTitle,
   IMAGE_OR_LINKED_IMAGE_REGEX,
@@ -677,12 +680,14 @@ export const buildMarkdownWithPreviews = (
 
   const context = createPreviewContext(previousPreviewMap, getAsset);
   const { previewMap, assetMap } = context;
+  // A component written as a tag is only for the syntax of the tag
+  const availableDefs = componentDefs.filter((def) => supportsSyntax(def, syntax));
 
   const value = syntax
     ? convertSyntax(
         currentValue ?? '',
         syntax,
-        findOutermostMatches(currentValue ?? '', componentDefs).map(({ index, end }) => [
+        findOutermostMatches(currentValue ?? '', availableDefs).map(({ index, end }) => [
           index,
           end,
         ]),
@@ -693,7 +698,7 @@ export const buildMarkdownWithPreviews = (
   // The Markdown of the built-in image components is left to Marked. Their previews are `<img>`
   // HTML, which would show as text within code, and start an HTML block that leaves the following
   // lines unparsed when the image is alone on a line, e.g. above a caption.
-  const defs = componentDefs.filter(({ id }) => !isImageComponentId(id));
+  const defs = availableDefs.filter(({ id }) => !isImageComponentId(id));
 
   let string = value.replace(GLOBAL_IMAGE_OR_LINKED_IMAGE_REGEX, (...args) =>
     // The offset comes before the whole string and the named groups

@@ -1,7 +1,15 @@
 import { findSyntaxTokens } from '@sveltia/ui';
-import { describe, expect, it, vi } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
-import { findTagMatches, isTagComponent, resolveTagComponent } from './tag-components.js';
+import { customEditorSyntaxRegistry } from '$lib/services/api/registries';
+import { shortcodeSyntax } from '$lib/test/shortcode-syntax';
+
+import {
+  findTagMatches,
+  getTagOptions,
+  isTagComponent,
+  resolveTagComponent,
+} from './tag-components.js';
 
 vi.mock('@sveltia/ui', async (importOriginal) => {
   const module = /** @type {Record<string, any>} */ (await importOriginal());
@@ -31,6 +39,7 @@ describe('isTagComponent()', () => {
     expect(isTagComponent(TWEET)).toBe(true);
     expect(isTagComponent({})).toBe(false);
     expect(isTagComponent({ jsx: undefined })).toBe(false);
+    expect(isTagComponent({ tag: { syntax: 'a', name: 'b' } })).toBe(true);
     expect(isTagComponent(undefined)).toBe(false);
   });
 });
@@ -43,7 +52,10 @@ describe('findTagMatches()', () => {
    * @returns {[number, string][]} Index and source of each.
    */
   const find = (text, component) =>
-    findTagMatches(text, component).map(({ index, 0: source }) => [index, source]);
+    findTagMatches(text, resolveTagComponent(component)).map(({ index, 0: source }) => [
+      index,
+      source,
+    ]);
 
   it('finds the outermost elements, which can contain themselves', () => {
     const inner = '<Card title="b">\n\n<Card />\n\n</Card>';
@@ -116,5 +128,123 @@ describe('resolveTagComponent()', () => {
     expect(pattern.multiline).toBe(false);
     expect('a <Badge>b</Badge>'.match(pattern)?.index).toBe(2);
     expect(pattern.exec('a')).toBeNull();
+  });
+});
+
+describe('getTagOptions()', () => {
+  it('gets the `tag` option, or the `jsx` one as the same with the MDX syntax', () => {
+    const tag = { syntax: 'a', name: 'b', inline: true, variant: '%' };
+
+    expect(getTagOptions(/** @type {any} */ ({ tag }))).toBe(tag);
+    expect(getTagOptions(CARD)).toEqual({ syntax: 'mdx', name: 'Card', inline: undefined });
+    expect(getTagOptions(BADGE)).toEqual({ syntax: 'mdx', name: 'Badge', inline: true });
+  });
+});
+
+describe('with a syntax other than MDX', () => {
+  /** @type {any} */
+  const NOTE = {
+    id: 'note',
+    tag: { syntax: 'shortcode', name: 'note', variant: '%' },
+    fields: [
+      { name: 'title', position: 0 },
+      { name: 'type' },
+      { name: 'open', widget: 'boolean' },
+      { name: 'children', widget: 'richtext' },
+    ],
+  };
+
+  /** @type {any} */
+  const FIGURE = {
+    id: 'figure',
+    tag: { syntax: 'shortcode', name: 'figure' },
+    fields: [
+      { name: 'src', position: 0 },
+      { name: 'alt', position: 1 },
+    ],
+  };
+
+  const { pattern, fromBlock, toBlock, fields } = /** @type {any} */ (resolveTagComponent(NOTE));
+  /**
+   * Match the pattern of the component.
+   * @param {string} text Text.
+   * @returns {RegExpMatchArray | null} Match.
+   */
+  const match = (text) => text.match(pattern);
+
+  beforeEach(() => {
+    customEditorSyntaxRegistry.set('shortcode', /** @type {any} */ (shortcodeSyntax));
+  });
+
+  afterEach(() => {
+    customEditorSyntaxRegistry.delete('shortcode');
+  });
+
+  it('matches a component, and writes it back as it was when untouched', () => {
+    [
+      '{{% note "Title" type="info" open %}}\ntext\n{{% /note %}}',
+      '{{< note >}}\n\n{{< /note >}}'.replace('\n\n', ''),
+      '{{% note type="warning" %}}\ntext\n{{% /note %}}',
+    ].forEach((source) => {
+      const props = fromBlock(match(source));
+
+      expect(match(source)?.[0]).toBe(source);
+      expect(toBlock(props)).toBe(source);
+    });
+  });
+
+  it('reads a position as a parameter, and keeps the variant it was read with', () => {
+    const props = fromBlock(match('{{% note "Title" type="info" open %}}\ntext\n{{% /note %}}'));
+
+    expect(props).toEqual({
+      title: 'Title',
+      type: 'info',
+      open: true,
+      children: 'text',
+      __tag_variant: '%',
+    });
+    expect(toBlock({ ...props, title: 'Other', __tag_variant: '<' })).toBe(
+      '{{< note "Other" type="info" open >}}\ntext\n{{< /note >}}',
+    );
+  });
+
+  it('writes the variant of the component for a new tag, and parameters by position', () => {
+    expect(fields.at(-1)).toEqual({ name: '__tag_variant', widget: 'hidden', default: '%' });
+    expect(toBlock({ title: 'A', children: 'b', __tag_variant: '%' })).toBe(
+      '{{% note "A" %}}\nb\n{{% /note %}}',
+    );
+    // Without a value read or given
+    expect(toBlock({ title: 'A' })).toBe('{{% note "A" %}}{{% /note %}}');
+
+    const { toBlock: writeFigure } = /** @type {any} */ (resolveTagComponent(FIGURE));
+
+    expect(writeFigure({ alt: 'b', src: 'a' })).toBe('{{< figure "a" "b" >}}');
+  });
+
+  it('only matches a tag with a variant if the component has one', () => {
+    const { pattern: figurePattern } = /** @type {any} */ (resolveTagComponent(FIGURE));
+
+    expect('{{< figure "a" >}}'.match(figurePattern)).toBeNull();
+    expect('{{< note >}}{{< /note >}}'.match(figurePattern)).toBeNull();
+  });
+
+  it('finds an element within the element of the same name', () => {
+    const inner = '{{% note "b" %}}\nc\n{{% /note %}}';
+    const outer = `{{% note "a" %}}\n\n${inner}\n\n{{% /note %}}`;
+
+    expect(findTagMatches(`x\n\n${outer}`, resolveTagComponent(NOTE)).map(({ 0: m }) => m)).toEqual(
+      [outer],
+    );
+    expect(match(outer)?.[0]).toBe(outer);
+    expect(fromBlock(match(outer)).children).toBe(inner);
+  });
+
+  it('is not found without the syntax, or with one that has no tags', () => {
+    customEditorSyntaxRegistry.set('shortcode', { ...shortcodeSyntax, tags: undefined });
+    expect(match('{{% note %}}{{% /note %}}')).toBeNull();
+    expect(findTagMatches('{{% note %}}{{% /note %}}', resolveTagComponent(NOTE))).toEqual([]);
+    customEditorSyntaxRegistry.delete('shortcode');
+    expect(match('{{% note %}}{{% /note %}}')).toBeNull();
+    expect(resolveTagComponent(NOTE).toBlock({})).toBe('');
   });
 });

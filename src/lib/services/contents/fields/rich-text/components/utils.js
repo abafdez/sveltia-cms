@@ -2,6 +2,7 @@ import { isInternalPropKey } from '$lib/services/contents/fields/internal-props'
 import { flattenKeys, unflattenKeys } from '$lib/services/utils/object';
 
 /**
+ * @import { TextEditorSyntax } from '@sveltia/ui';
  * @import { ResolvedEditorComponentDefinition } from '$lib/types/private';
  * @import { EditorComponentDefinition } from '$lib/types/public';
  */
@@ -245,3 +246,20 @@ export const escapeTitle = (title) =>
  */
 export const escapeAlt = (alt) =>
   alt.replace(/\\(?=[!-/:-@[-`{-~]|$)/g, '\\\\').replace(/[[\]]/g, '\\$&');
+
+/**
+ * Get the name of the root field from the key path of a field within an editor component.
+ * @param {string} keyPath Key path, e.g. `body:c55:content`.
+ * @returns {string} Field name, e.g. `body`.
+ */
+export const getRootFieldName = (keyPath) => /** @type {string} */ (keyPath.match(/^[^:]+/)?.[0]);
+
+/**
+ * Check if a component can be used with the given syntax: any component, except one written as a
+ * tag, which needs the syntax of its tag.
+ * @param {ResolvedEditorComponentDefinition} def Component definition.
+ * @param {TextEditorSyntax | undefined} syntax Syntax of the field.
+ * @returns {boolean} Result.
+ */
+export const supportsSyntax = ({ tag }, syntax) =>
+  !tag || (!!syntax?.tags && syntax.name === tag.syntax);

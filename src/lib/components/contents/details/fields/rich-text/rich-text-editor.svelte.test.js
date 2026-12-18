@@ -12,6 +12,7 @@ import { createMockEntry, createMockImageFile, initTestConfig, setEntries } from
 import { createMockDraft } from '$lib/test/draft';
 import { createMockCloudService, createMockExternalAsset } from '$lib/test/factories';
 import { renderFieldEditor } from '$lib/test/field.svelte';
+import { shortcodeSyntax } from '$lib/test/shortcode-syntax';
 import { getShownToastText, waitForToastsToHide } from '$lib/test/toast';
 
 import RichTextEditor from './rich-text-editor.svelte';
@@ -1692,6 +1693,48 @@ describe('RichTextEditor', () => {
     test('warns of a tag that isn’t closed, in the format of the syntax', async () => {
       await renderEditor('{% note %}\n\nHello', { syntax: 'liquid' });
       await expect.element(page.getByRole('alert')).toMatchTextContent(/<note>/);
+    });
+
+    test('offers a component written as a tag of the syntax, only in a field with it', async () => {
+      customEditorSyntaxRegistry.set('shortcode', /** @type {any} */ (shortcodeSyntax));
+      customComponentRegistry.set('note', {
+        id: 'note',
+        label: 'Note',
+        fields: [{ name: 'title', position: 0 }, { name: 'children' }],
+        tag: { syntax: 'shortcode', name: 'note', variant: '%' },
+      });
+      onTestFinished(() => {
+        customComponentRegistry.delete('note');
+      });
+
+      const value = 'Hello\n\n{{% note "A" %}}\nB\n{{% /note %}}';
+      const { props } = await renderEditor(value, { syntax: 'shortcode' });
+
+      await page.getByRole('button', { name: 'Insert' }).first().click();
+      await expect.element(page.getByRole('menuitem', { name: 'Note' })).toBeVisible();
+      await userEvent.keyboard('{Escape}');
+      // The component is written back as it was when something else is edited
+      await userEvent.click(
+        /** @type {Element} */ (page.getByRole('textbox').first().element().querySelector('p')),
+      );
+      await userEvent.keyboard('{End} !');
+      await expect.poll(() => props.currentValue).toBe(value.replace('Hello', 'Hello !'));
+    });
+
+    test('doesn’t offer a component written as a tag in a field with another syntax', async () => {
+      customComponentRegistry.set('note', {
+        id: 'note',
+        label: 'Note',
+        fields: [],
+        tag: { syntax: 'shortcode', name: 'note' },
+      });
+      onTestFinished(() => {
+        customComponentRegistry.delete('note');
+      });
+
+      await renderEditor('Hello', { syntax: 'liquid' });
+      await expect.element(page.getByRole('textbox').first()).toBeVisible();
+      expect(page.getByRole('menuitem', { name: 'Note' }).elements()).toHaveLength(0);
     });
 
     test('edits the value as plain Markdown for a syntax that isn’t registered', async () => {

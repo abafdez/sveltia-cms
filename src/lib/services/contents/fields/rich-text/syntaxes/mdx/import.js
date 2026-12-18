@@ -12,7 +12,7 @@ import {
 } from 'lexical';
 
 import { getEntryDraftByElement } from '$lib/services/contents/draft/state.svelte';
-import { getRootFieldName } from '$lib/services/contents/fields/rich-text/options';
+import { getRootFieldName } from '$lib/services/contents/fields/rich-text/components/utils';
 
 /**
  * @import { LexicalNode } from 'lexical';

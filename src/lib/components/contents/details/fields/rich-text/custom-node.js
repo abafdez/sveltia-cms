@@ -73,15 +73,15 @@ export const createCustomNodeClass = (componentDef) => {
     toBlockHTML,
     onInsert: onInsertFields,
     inlinePattern,
-    jsx,
+    tag,
   } = componentDef;
 
   const inline = isInlineComponentDef(componentDef);
   const htmlSupported = supportsHTML(componentDef);
   // A pattern-based inline component has no fields to fill in from a pasted element, and the name
-  // of a JSX element can be that of an unrelated HTML element, like `Button`, so neither is ever
+  // of a tag can be that of an unrelated HTML element, like `Button`, so neither is ever
   // imported from one
-  const guessElement = !htmlSupported && !inlinePattern && !jsx;
+  const guessElement = !htmlSupported && !inlinePattern && !tag;
 
   // The selector has been validated when the component was registered
   const htmlTagNames = htmlSupported

@@ -154,6 +154,7 @@ vi.mock('lexical', () => {
 
 vi.mock('@sveltia/ui', () => ({
   IMPORT_UPDATE_TAG: 'sui-import',
+  mdxSyntax: { name: 'mdx' },
 }));
 
 vi.mock('svelte', () => ({

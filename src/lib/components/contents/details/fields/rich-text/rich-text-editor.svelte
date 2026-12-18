@@ -30,6 +30,7 @@
     NODE_NAME_MAP,
   } from '$lib/services/contents/fields/rich-text';
   import { isImageComponentId } from '$lib/services/contents/fields/rich-text/components/image';
+  import { getRootFieldName } from '$lib/services/contents/fields/rich-text/components/utils';
   import { createImageInsertion } from '$lib/services/contents/fields/rich-text/image-insertion.svelte';
   import { getImageSrcFieldConfig } from '$lib/services/contents/fields/rich-text/image-uploads';
   import {
@@ -39,7 +40,6 @@
   import {
     getAvailableComponentDefs,
     getEditorComponentNames,
-    getRootFieldName,
     getStaleExtraValueKeys,
     getToolbarButtons,
     resolveAllowNestedComponents,
@@ -152,6 +152,7 @@
     getAvailableComponentDefs({
       fieldConfig,
       format,
+      syntax,
       allowNestedComponents,
       inEditorComponent,
       parentComponentNames,
