@@ -42,6 +42,7 @@
     "check:prettier": "prettier --check .",
     "check:stylelint": "stylelint '**/*.{css,scss,svelte}'",
     "check:svelte": "svelte-check",
+    "check:types": "tsc -p jsconfig.types.json",
     "dev": "vite",
     "find:similar": "node scripts/find-similar-functions.js",
     "format": "prettier --write .",
