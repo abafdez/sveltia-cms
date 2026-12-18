@@ -58,8 +58,16 @@ const registerEditorSyntax = (name, syntax) => {
 
   assertOption(isObject(syntax), 'registerEditorSyntax', 'syntax', 'an object');
 
-  const { label, startCharacters, readToken, escapeCharacters, hasHtml, allowSplitTags, tags } =
-    syntax;
+  const {
+    label,
+    startCharacters,
+    readToken,
+    escapeCharacters,
+    hasHtml,
+    allowSplitTags,
+    readsLinkDestinations,
+    tags,
+  } = syntax;
 
   assertOption(
     label === undefined || isNonEmptyString(label),
@@ -100,6 +108,13 @@ const registerEditorSyntax = (name, syntax) => {
     allowSplitTags === undefined || typeof allowSplitTags === 'boolean',
     'registerEditorSyntax',
     'syntax.allowSplitTags',
+    'a boolean',
+  );
+
+  assertOption(
+    readsLinkDestinations === undefined || typeof readsLinkDestinations === 'boolean',
+    'registerEditorSyntax',
+    'syntax.readsLinkDestinations',
     'a boolean',
   );
 

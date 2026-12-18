@@ -63,6 +63,7 @@ describe('CMS.registerEditorSyntax()', () => {
           formatTag: fn,
           onInsertComponent: fn,
           allowSplitTags: true,
+          readsLinkDestinations: true,
           tags: { read: () => undefined, write: fn, escapeContent: fn, unescapeContent: fn },
         }),
       ),
@@ -111,6 +112,7 @@ describe('CMS.registerEditorSyntax()', () => {
     ['onInsertComponent', 'x', 'a function'],
     ['hasHtml', 'yes', 'a boolean'],
     ['allowSplitTags', 1, 'a boolean'],
+    ['readsLinkDestinations', 'yes', 'a boolean'],
     ['tags', 'x', 'an object'],
   ])('throws TypeError for an invalid `%s`: %s', (key, value, expected) => {
     expect(() => registerEditorSyntax('liquid', getSyntax({ [key]: value }))).toThrow(

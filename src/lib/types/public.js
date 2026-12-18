@@ -3490,6 +3490,10 @@
  * e.g. `%` for `{{% note %}}`. Default: `<name>` and `</name>`.
  * @property {boolean} [allowSplitTags] Whether an opening tag and its closing tag can be in
  * different paragraphs, which JSX tags can’t. Default: `false`.
+ * @property {boolean} [readsLinkDestinations] Whether a link or an image can have syntax as its
+ * destination, like `{{< ref "a.md" >}}` in `[a]({{< ref "a.md" >}})`, though it has whitespace
+ * that a destination can’t. The link text stays editable, and the destination is saved as written.
+ * By default, the destination of a link is skipped, so syntax in it isn’t read. Default: `false`.
  * @property {EditorSyntaxTags} [tags] How to read and write a tag, for editor components that are
  * written as tags of the syntax.
  * @property {(args: {
