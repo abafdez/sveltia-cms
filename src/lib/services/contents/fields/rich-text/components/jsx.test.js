@@ -1,4 +1,4 @@
-import { findMdxTokens } from '@sveltia/ui';
+import { findSyntaxTokens } from '@sveltia/ui';
 import { describe, expect, it, vi } from 'vitest';
 
 import { findJsxMatches, isJsxComponent, resolveJsxComponent } from './jsx.js';
@@ -6,7 +6,7 @@ import { findJsxMatches, isJsxComponent, resolveJsxComponent } from './jsx.js';
 vi.mock('@sveltia/ui', async (importOriginal) => {
   const module = /** @type {Record<string, any>} */ (await importOriginal());
 
-  return { ...module, findMdxTokens: vi.fn(module.findMdxTokens) };
+  return { ...module, findSyntaxTokens: vi.fn(module.findSyntaxTokens) };
 });
 
 /** @type {any} */
@@ -102,10 +102,10 @@ describe('resolveJsxComponent()', () => {
     const { pattern } = resolveJsxComponent(CARD);
     const source = '<Card>\n\ntext\n\n</Card>';
 
-    vi.mocked(findMdxTokens).mockClear();
+    vi.mocked(findSyntaxTokens).mockClear();
     // The editor matches every element with the rest of the document, which can be long
     expect(`${source}\n\n`.repeat(1000).match(pattern)?.[0]).toBe(source);
-    vi.mocked(findMdxTokens).mock.calls.forEach(([text]) => {
+    vi.mocked(findSyntaxTokens).mock.calls.forEach(([text]) => {
       expect(text.length).toBeLessThan(1100);
     });
   });

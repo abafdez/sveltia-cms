@@ -16,40 +16,40 @@ import { setEntryDraftRoot } from '$lib/services/contents/draft/state.svelte';
 import { addImportStatement, importComponent } from './jsx-import.js';
 
 /**
- * Stand-in for the node of Sveltia UI that holds a piece of MDX syntax.
+ * Stand-in for the node of Sveltia UI that holds a piece of syntax.
  */
-class MdxNode extends TextNode {
+class SyntaxNode extends TextNode {
   /**
    * Get the node type.
    * @returns {string} Type.
    */
   static getType() {
-    return 'sui-mdx';
+    return 'sui-syntax';
   }
 
   /**
    * Clone the given node.
-   * @param {MdxNode} node Node.
-   * @returns {MdxNode} New node.
+   * @param {SyntaxNode} node Node.
+   * @returns {SyntaxNode} New node.
    */
   static clone(node) {
-    return new MdxNode(node.__text, node.__key);
+    return new SyntaxNode(node.__text, node.__key);
   }
 
   /**
    * Import JSON.
    * @param {any} json JSON.
-   * @returns {MdxNode} New node.
+   * @returns {SyntaxNode} New node.
    */
   static importJSON(json) {
-    return new MdxNode('').updateFromJSON(json);
+    return new SyntaxNode('').updateFromJSON(json);
   }
 
   /**
    * Check if the node is a block of `import` and `export` statements.
    * @returns {boolean} Result.
    */
-  isEsm() {
+  isStatement() {
     return /^(?:import|export)\b/.test(this.getTextContent());
   }
 }
@@ -61,13 +61,13 @@ vi.mock(import('@sveltia/ui'), async (importOriginal) => ({
    * @param {string} source Source.
    * @returns {any} Node.
    */
-  $createMdxNode: (source) => new MdxNode(source),
+  $createSyntaxNode: (source) => new SyntaxNode(source),
   /**
    * Check if the given node is a stand-in node.
    * @param {any} node Node.
    * @returns {boolean} Result.
    */
-  $isMdxNode: (node) => node instanceof MdxNode,
+  $isSyntaxNode: (node) => node instanceof SyntaxNode,
 }));
 
 /**
@@ -101,7 +101,7 @@ const STATEMENT = "import Callout from './callout'";
  */
 const openEditor = (paragraphs) => {
   const editor = createEditor({
-    nodes: [MdxNode, BlockNode],
+    nodes: [SyntaxNode, BlockNode],
     /**
      * Throw an error.
      * @param {Error} error Error.
@@ -117,7 +117,7 @@ const openEditor = (paragraphs) => {
       paragraphs.forEach((text) => {
         $getRoot().append(
           $createParagraphNode().append(
-            /^(?:import|export|<)/.test(text) ? new MdxNode(text) : $createTextNode(text),
+            /^(?:import|export|<)/.test(text) ? new SyntaxNode(text) : $createTextNode(text),
           ),
         );
       });

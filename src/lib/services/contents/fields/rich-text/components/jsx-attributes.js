@@ -3,7 +3,7 @@
  * component.
  */
 
-import { findMdxTokens } from '@sveltia/ui';
+import { findSyntaxTokens, mdxSyntax } from '@sveltia/ui';
 
 import { getCodeKeys } from '$lib/services/contents/fields/code/helpers';
 import { isStringOutput } from '$lib/services/contents/fields/number/helpers';
@@ -30,7 +30,7 @@ const ATTRIBUTE_REGEX = /\s+([A-Za-z_$][\w$:.-]*)(?:(\s*=\s*)("[^"]*"|'[^']*')?)
  * @returns {string | undefined} Source, or `undefined` if it can’t be read.
  */
 export const readSyntax = (text) => {
-  const [token] = findMdxTokens(text).tokens;
+  const [token] = findSyntaxTokens(text, mdxSyntax).tokens;
 
   return token?.start === 0 ? text.slice(0, token.end) : undefined;
 };

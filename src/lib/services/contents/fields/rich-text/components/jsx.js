@@ -3,7 +3,7 @@
  * the `jsx` option instead of `pattern`, `fromBlock` and `toBlock`.
  */
 
-import { findMdxTokens } from '@sveltia/ui';
+import { findSyntaxTokens, mdxSyntax } from '@sveltia/ui';
 
 import {
   fromJsxElement,
@@ -13,7 +13,7 @@ import { createMatcher } from '$lib/services/utils/regex';
 
 /**
  * @import { JsxComponent } from '$lib/services/contents/fields/rich-text/components/jsx-element';
- * @import { MdxToken, ResolvedEditorComponentDefinition } from '$lib/types/private';
+ * @import { SyntaxToken, ResolvedEditorComponentDefinition } from '$lib/types/private';
  * @import {
  * CustomEditorComponentDefinition,
  * JsxEditorComponentDefinition,
@@ -33,14 +33,16 @@ export const isJsxComponent = (definition) =>
  * Find the tags of the given element.
  * @param {string} text Text.
  * @param {string} elementName Name of the element.
- * @returns {MdxToken[]} Tags in the order they appear.
+ * @returns {SyntaxToken[]} Tags in the order they appear.
  */
 const findTags = (text, elementName) =>
-  findMdxTokens(text).tokens.filter(({ type, name }) => type === 'tag' && name === elementName);
+  findSyntaxTokens(text, mdxSyntax).tokens.filter(
+    ({ type, name }) => type === 'tag' && name === elementName,
+  );
 
 /**
  * Find the end of the element starting with one of the given tags.
- * @param {MdxToken[]} tags Tags with the same name.
+ * @param {SyntaxToken[]} tags Tags with the same name.
  * @param {number} index Index of the opening or self-closing tag.
  * @returns {number | undefined} Index right after the element, or `undefined` if it’s not closed.
  */

@@ -3,7 +3,7 @@
  * is an attribute, while the `children` field, if any, is the content between the tags.
  */
 
-import { findMdxTokens } from '@sveltia/ui';
+import { findSyntaxTokens, mdxSyntax } from '@sveltia/ui';
 import equal from 'fast-deep-equal';
 
 import { convertImageValues } from '$lib/services/contents/fields/image/convert';
@@ -19,7 +19,7 @@ import {
 } from '$lib/services/contents/fields/rich-text/components/jsx-text';
 
 /**
- * @import { MdxToken } from '$lib/types/private';
+ * @import { SyntaxToken } from '$lib/types/private';
  * @import { Field, JsxEditorComponentDefinition } from '$lib/types/public';
  */
 
@@ -65,7 +65,7 @@ const dedent = (content) => {
 /**
  * Check if any of the given MDX syntax has a string over lines.
  * @param {string} content Content between the tags.
- * @param {MdxToken[]} tokens MDX syntax in the content.
+ * @param {SyntaxToken[]} tokens MDX syntax in the content.
  * @returns {boolean} Result.
  */
 const hasMultilineString = (content, tokens) =>
@@ -83,7 +83,7 @@ const hasMultilineString = (content, tokens) =>
  */
 export const readContent = (content) => {
   const children = dedent(content);
-  const { tokens, errorIndex } = findMdxTokens(content);
+  const { tokens, errorIndex } = findSyntaxTokens(content, mdxSyntax);
 
   return errorIndex !== undefined ||
     (!content.includes(children) && hasMultilineString(content, tokens))

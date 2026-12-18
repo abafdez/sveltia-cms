@@ -1546,7 +1546,7 @@ describe('RichTextEditor', () => {
       const editor = page.getByRole('textbox');
 
       await expect
-        .poll(() => editor.element().querySelector('.mdx')?.textContent)
+        .poll(() => editor.element().querySelector('.syntax-node')?.textContent)
         .toBe('<Counter start={1 * 2 * 3} />');
       await userEvent.click(/** @type {Element} */ (editor.element().querySelector('p')));
       await userEvent.keyboard('{End} {{a}');
@@ -1619,7 +1619,7 @@ describe('RichTextEditor', () => {
       const editor = page.getByRole('textbox');
 
       await expect.poll(() => editor.element().querySelector('p')?.textContent).toBe('Hello');
-      expect(editor.element().querySelector('.mdx')).toBeNull();
+      expect(editor.element().querySelector('.syntax-node')).toBeNull();
     });
 
     test('reads a field in a component the same way as the field the component is in', async () => {
@@ -1631,7 +1631,7 @@ describe('RichTextEditor', () => {
       );
 
       await expect
-        .poll(() => page.getByRole('textbox').element().querySelector('.mdx'))
+        .poll(() => page.getByRole('textbox').element().querySelector('.syntax-node'))
         .not.toBeNull();
     });
   });

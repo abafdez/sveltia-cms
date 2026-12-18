@@ -6,7 +6,7 @@
 -->
 <script>
   import { _ } from '@sveltia/i18n';
-  import { Alert, findMdxIssue } from '@sveltia/ui';
+  import { Alert, findSyntaxIssue, mdxSyntax } from '@sveltia/ui';
 
   /**
    * @typedef {object} Props
@@ -16,7 +16,7 @@
   /** @type {Props} */
   let { value } = $props();
 
-  /** @type {ReturnType<typeof findMdxIssue>} */
+  /** @type {ReturnType<typeof findSyntaxIssue>} */
   let issue = $state.raw();
 
   // Wait until the user pauses typing, as a tag being typed in the raw mode isn’t closed yet
@@ -24,7 +24,7 @@
     const currentValue = value;
 
     const timeout = window.setTimeout(() => {
-      issue = findMdxIssue(currentValue);
+      issue = findSyntaxIssue(currentValue, mdxSyntax);
     }, 500);
 
     return () => {

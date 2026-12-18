@@ -1,5 +1,5 @@
 /**
- * @import { findMdxTokens } from '@sveltia/ui';
+ * @import { findSyntaxTokens } from '@sveltia/ui';
  * @import { ComponentType } from 'react';
  * @import { Component } from 'svelte';
  * @import { ImageEdit } from '$lib/services/assets/image-editor/geometry';
@@ -2442,8 +2442,8 @@
  */
 
 /**
- * Piece of MDX syntax, such as a JSX tag or an expression, found in Markdown by `findMdxTokens()`.
- * @typedef {ReturnType<typeof findMdxTokens>['tokens'][number]} MdxToken
+ * Piece of syntax, such as a tag or an expression, found in Markdown by `findSyntaxTokens()`.
+ * @typedef {ReturnType<typeof findSyntaxTokens>['tokens'][number]} SyntaxToken
  */
 
 /**

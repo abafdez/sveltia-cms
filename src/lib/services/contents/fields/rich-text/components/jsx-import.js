@@ -3,7 +3,7 @@
  * MDX.
  */
 
-import { $createMdxNode as createMdxNode, $isMdxNode as isMdxNode } from '@sveltia/ui';
+import { $createSyntaxNode as createSyntaxNode, $isSyntaxNode as isSyntaxNode } from '@sveltia/ui';
 import {
   $createParagraphNode as createParagraphNode,
   getNearestEditorFromDOMNode,
@@ -25,7 +25,7 @@ import { getRootFieldName } from '$lib/services/contents/fields/rich-text/option
  * @param {LexicalNode | null} node Node.
  * @returns {node is LexicalNode} Result.
  */
-const isStatementNode = (node) => isMdxNode(node) && node.isEsm();
+const isStatementNode = (node) => isSyntaxNode(node) && node.isStatement();
 
 /**
  * Check if the given statements import or declare the given name. The name can also be in a string,
@@ -78,12 +78,12 @@ export const addImportStatement = ({ name, import: statement }) => {
   }
 
   if (firstNode) {
-    firstNode.replace(createMdxNode(`${firstNode.getTextContent()}\n${source}`));
+    firstNode.replace(createSyntaxNode(`${firstNode.getTextContent()}\n${source}`));
 
     return;
   }
 
-  const paragraph = createParagraphNode().append(createMdxNode(source));
+  const paragraph = createParagraphNode().append(createSyntaxNode(source));
   const firstBlock = root.getFirstChild();
 
   if (firstBlock) {

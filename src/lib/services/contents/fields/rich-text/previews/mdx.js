@@ -1,11 +1,11 @@
-import { findMdxTokens, getLineIndents } from '@sveltia/ui';
+import { findSyntaxTokens, getLineIndents, mdxSyntax } from '@sveltia/ui';
 
 import { parseLiteral } from '$lib/services/contents/fields/rich-text/components/jsx-literals';
 import { VOID_ELEMENTS } from '$lib/services/contents/fields/rich-text/previews/blocks';
 
 /**
  * @import { TextRange } from '$lib/services/contents/fields/rich-text/previews/syntax';
- * @import { MdxToken } from '$lib/types/private';
+ * @import { SyntaxToken } from '$lib/types/private';
  */
 
 /**
@@ -40,7 +40,7 @@ const getLiteralText = (source) => {
  * Convert a JSX tag of an HTML element to HTML. An attribute with a literal is kept, but not one
  * with any other expression, whose value is unknown. Comments are removed.
  * @param {string} source Source of the tag.
- * @param {MdxToken} token Token of the tag.
+ * @param {SyntaxToken} token Token of the tag.
  * @returns {string} HTML tag, along with the closing one if the element is self-closing.
  */
 const toHTMLTag = (source, { name, kind }) => {
@@ -62,7 +62,9 @@ const toHTMLTag = (source, { name, kind }) => {
       }
 
       // The markers of a blockquote can make an expression over lines unreadable here
-      const end = start + (findMdxTokens(source.slice(start)).tokens[0]?.end ?? source.length);
+      const end =
+        start + (findSyntaxTokens(source.slice(start), mdxSyntax).tokens[0]?.end ?? source.length);
+
       const literal = getLiteralText(source.slice(start, end));
 
       result += source.slice(index, start);
@@ -87,7 +89,7 @@ const toHTMLTag = (source, { name, kind }) => {
 /**
  * Get the Markdown to show in place of the given MDX syntax.
  * @param {string} markdown Markdown the syntax is in.
- * @param {MdxToken} token Token.
+ * @param {SyntaxToken} token Token.
  * @returns {string} Markdown.
  */
 const replaceToken = (markdown, token) => {
@@ -128,7 +130,7 @@ const replaceToken = (markdown, token) => {
  * Find the indentation of the lines within JSX elements, which doesn’t make an indented code block
  * in MDX, unlike in Markdown. The indentation in a list item is left as is.
  * @param {string} markdown Markdown.
- * @param {MdxToken[]} tokens MDX syntax in the Markdown.
+ * @param {SyntaxToken[]} tokens MDX syntax in the Markdown.
  * @returns {TextRange[]} Ranges of the indentation.
  */
 const findElementIndents = (markdown, tokens) => {
@@ -191,7 +193,7 @@ const findElementIndents = (markdown, tokens) => {
  * @returns {string} Markdown.
  */
 export const convertMdxToMarkdown = (markdown, excludedRanges = []) => {
-  const { tokens } = findMdxTokens(markdown);
+  const { tokens } = findSyntaxTokens(markdown, mdxSyntax);
 
   /**
    * Check if the given range is outside the excluded ones.
