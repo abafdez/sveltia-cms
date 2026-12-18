@@ -7,6 +7,7 @@ import {
   featureCacheMap,
 } from '$lib/components/contents/details/fields/rich-text/custom-node-features';
 import { createTransformer } from '$lib/services/contents/fields/rich-text/components/transformers';
+import { mdxEditorSyntax as mdx } from '$lib/services/contents/fields/rich-text/syntaxes/mdx';
 
 // Mock the dependencies
 vi.mock('$lib/components/contents/details/fields/rich-text/custom-node', () => ({
@@ -129,7 +130,7 @@ describe('EditorComponent', () => {
       );
 
       const imageDef = { ...mockComponentDef, id: 'image' };
-      const mdxImage = /** @type {any} */ (new EditorComponent(imageDef, { isMdx: true }));
+      const mdxImage = /** @type {any} */ (new EditorComponent(imageDef, { syntax: mdx }));
       const image = /** @type {any} */ (new EditorComponent(imageDef));
 
       exportNode.mockReturnValue('![{a}](/b.png)');
@@ -142,7 +143,7 @@ describe('EditorComponent', () => {
     });
 
     it('should leave any other component as is in MDX', () => {
-      const component = /** @type {any} */ (new EditorComponent(mockComponentDef, { isMdx: true }));
+      const component = /** @type {any} */ (new EditorComponent(mockComponentDef, { syntax: mdx }));
 
       expect(component.transformer).toBe(
         /** @type {any} */ (new EditorComponent(mockComponentDef)).transformer,
@@ -513,9 +514,9 @@ describe('featureCacheMap', () => {
     expect(featureCacheMap.get('reuse-test')).toBe(cachedFeatures);
   });
 
-  it('should add the import statement of a JSX component when it’s inserted in MDX', () => {
-    const onImport = vi.fn();
-    const jsx = { name: 'Foo', import: "import Foo from './foo'" };
+  it('should let the syntax add to the field when a component is inserted', () => {
+    const onInsert = vi.fn();
+    const onInsertComponent = vi.fn();
 
     const componentDef = /** @type {any} */ ({
       id: 'jsx-test',
@@ -526,7 +527,7 @@ describe('featureCacheMap', () => {
        * @returns {string} Block.
        */
       toBlock: () => '<Foo />',
-      jsx,
+      jsx: { name: 'Foo' },
     });
 
     /**
@@ -546,12 +547,16 @@ describe('featureCacheMap', () => {
       getSelectedMarkdown: () => '',
     };
 
-    // Not about to be inserted, or not in MDX
-    create({ isMdx: true, onImport }, {});
-    create({ onImport }, {}, context);
-    create({ isMdx: true }, {}, context);
-    expect(onImport).not.toHaveBeenCalled();
-    create({ isMdx: true, onImport }, {}, context);
-    expect(onImport).toHaveBeenCalledExactlyOnceWith(jsx);
+    const plain = { name: 'plain', startCharacters: '{', readToken: mdx.readToken };
+    const syntax = { ...plain, onInsertComponent };
+
+    // Not about to be inserted, or without a syntax with a function to call
+    create({ syntax, onInsert }, {});
+    create({ onInsert }, {}, context);
+    create({ syntax }, {}, context);
+    create({ syntax: plain, onInsert }, {}, context);
+    expect(onInsert).not.toHaveBeenCalled();
+    create({ syntax, onInsert }, {}, context);
+    expect(onInsert).toHaveBeenCalledExactlyOnceWith(componentDef);
   });
 });

@@ -44,8 +44,7 @@
     getToolbarButtons,
     resolveAllowNestedComponents,
   } from '$lib/services/contents/fields/rich-text/options';
-  import { getFieldSyntax, isMdxSyntax } from '$lib/services/contents/fields/rich-text/syntax';
-  import { importComponent } from '$lib/services/contents/fields/rich-text/syntaxes/mdx/import';
+  import { getFieldSyntax } from '$lib/services/contents/fields/rich-text/syntax';
   import { getCanonicalLocale, getDirection } from '$lib/services/contents/i18n';
   import { getAcceptedFileTypes } from '$lib/services/integrations/media-libraries/default';
   import { syncValues, watch } from '$lib/services/utils/state.svelte';
@@ -55,11 +54,10 @@
    * @import {
    * ImageInsertionOptions,
    * } from '$lib/services/contents/fields/rich-text/image-insertion.svelte';
-   * @import { FieldEditorProps } from '$lib/types/private';
+   * @import { FieldEditorProps, ResolvedEditorComponentDefinition } from '$lib/types/private';
    * @import {
    * EditorComponentDefinition,
    * ImageField,
-   * JsxComponentOptions,
    * MarkdownField,
    * RichTextField,
    * } from '$lib/types/public';
@@ -150,7 +148,6 @@
       ? undefined
       : getFieldSyntax({ fieldConfig: rootFieldConfig, keyPath, draft: entryDraft.current }),
   );
-  const isMdx = $derived(isMdxSyntax(syntax));
   const components = $derived(
     getAvailableComponentDefs({
       fieldConfig,
@@ -162,15 +159,21 @@
       (def) =>
         /** @type {TextEditorComponent} */ (
           new EditorComponent(def, {
-            isMdx,
+            syntax,
             /**
-             * Add the `import` statement of a component being inserted to the field.
-             * @param {JsxComponentOptions} jsx Component options.
+             * Let the syntax add to the field a component being inserted, e.g. its `import`
+             * statement.
+             * @param {ResolvedEditorComponentDefinition} component Component.
              */
-            onImport: (jsx) => {
+            onInsert: (component) => {
               // There is no place for a statement in a single line of text
               if (rootMultiline) {
-                importComponent({ jsx, draft: entryDraft.current, locale, keyPath });
+                syntax?.onInsertComponent?.({
+                  component,
+                  draft: entryDraft.current,
+                  locale,
+                  keyPath,
+                });
               }
             },
           })

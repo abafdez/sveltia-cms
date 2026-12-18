@@ -1,12 +1,15 @@
-import { mdxSyntax } from '@sveltia/ui';
-
 import { customEditorSyntaxRegistry } from '$lib/services/api/registries';
 import { cmsConfig } from '$lib/services/config';
 import { getRootFieldName } from '$lib/services/contents/fields/rich-text/options';
+import { mdxEditorSyntax } from '$lib/services/contents/fields/rich-text/syntaxes/mdx';
 
 /**
- * @import { TextEditorSyntax } from '@sveltia/ui';
- * @import { EntryDraft, FileConfig, InternalCollection } from '$lib/types/private';
+ * @import {
+ * CmsEditorSyntax,
+ * EntryDraft,
+ * FileConfig,
+ * InternalCollection,
+ * } from '$lib/types/private';
  * @import { FieldKeyPath, MarkdownField, RichTextField } from '$lib/types/public';
  */
 
@@ -18,23 +21,15 @@ import { getRootFieldName } from '$lib/services/contents/fields/rich-text/option
 const reportedNames = new Set();
 
 /**
- * Check if the given syntax is the built-in MDX one, which has parts of its own in the CMS, like
- * the `import` statements of JSX components.
- * @param {TextEditorSyntax | undefined} syntax Syntax.
- * @returns {boolean} Result.
- */
-export const isMdxSyntax = (syntax) => syntax?.name === mdxSyntax.name;
-
-/**
  * Get a syntax by its name: `mdx`, or one registered with `CMS.registerEditorSyntax()`. The
  * registry is read when it’s needed, so a syntax registered after the CMS is loaded is found.
  * @param {string} name Syntax name.
- * @returns {TextEditorSyntax | undefined} Syntax, or `undefined` if there is none. It’s reported
+ * @returns {CmsEditorSyntax | undefined} Syntax, or `undefined` if there is none. It’s reported
  * once.
  */
 const getSyntaxByName = (name) => {
-  if (name === mdxSyntax.name) {
-    return mdxSyntax;
+  if (name === mdxEditorSyntax.name) {
+    return mdxEditorSyntax;
   }
 
   const syntax = customEditorSyntaxRegistry.get(name);
@@ -64,7 +59,7 @@ const getSyntaxByName = (name) => {
  * or of the field the component is in, if it can be found.
  * @param {FieldKeyPath} args.keyPath Key path of the field.
  * @param {EntryDraft | null | undefined} args.draft Entry draft the field is in, if any.
- * @returns {TextEditorSyntax | undefined} Syntax, or `undefined` for plain Markdown and HTML.
+ * @returns {CmsEditorSyntax | undefined} Syntax, or `undefined` for plain Markdown and HTML.
  */
 export const getFieldSyntax = ({ fieldConfig, keyPath, draft }) => {
   const defaults = cmsConfig.current?.field_defaults?.richtext;
@@ -83,7 +78,7 @@ export const getFieldSyntax = ({ fieldConfig, keyPath, draft }) => {
 
   // `format: mdx` is `syntax: mdx`, so another syntax is ignored; see `parseRichTextFieldConfig()`
   if (format === 'mdx') {
-    return mdxSyntax;
+    return mdxEditorSyntax;
   }
 
   if (typeof name === 'string') {
@@ -104,6 +99,6 @@ export const getFieldSyntax = ({ fieldConfig, keyPath, draft }) => {
   const { extension } = (isIndexFile && file?.indexFile) || file || {};
 
   return extension === 'mdx' && getRootFieldName(keyPath) === (file?.bodyField?.key ?? 'body')
-    ? mdxSyntax
+    ? mdxEditorSyntax
     : undefined;
 };

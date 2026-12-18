@@ -2896,6 +2896,25 @@
  */
 
 /**
+ * Syntax with the parts the CMS adds to it: the built-in MDX syntax has them, while one registered
+ * with `CMS.registerEditorSyntax()` doesn’t.
+ * @typedef {import('@sveltia/ui').TextEditorSyntax & {
+ * convertToMarkdown?: (markdown: string, excludedRanges?: [number, number][]) => string,
+ * convertImage?: (image: string) => string,
+ * onInsertComponent?: (args: {
+ * component: ResolvedEditorComponentDefinition,
+ * draft: EntryDraft | null | undefined,
+ * locale: InternalLocaleCode,
+ * keyPath: FieldKeyPath,
+ * }) => void,
+ * }} CmsEditorSyntax
+ * Functions: `convertToMarkdown` converts a value with the syntax to Markdown for the preview, in
+ * place of the generic conversion; `convertImage` converts the Markdown or HTML of a built-in image
+ * component to the syntax; `onInsertComponent` is called when a component is inserted from the
+ * toolbar, within the update that inserts it.
+ */
+
+/**
  * Editor component definition resolved with `getComponentDef()`. A pattern-based inline component
  * is converted to the shape of a field-based one without fields, with its own options kept in
  * `inlinePattern`. One written as a JSX element gets a `pattern`, `fromBlock` and `toBlock`.

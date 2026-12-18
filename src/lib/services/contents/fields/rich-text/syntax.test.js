@@ -1,12 +1,12 @@
 /* eslint-disable jsdoc/require-jsdoc */
 
-import { mdxSyntax } from '@sveltia/ui';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 import { customEditorSyntaxRegistry } from '$lib/services/api/registries';
 import { cmsConfig } from '$lib/services/config';
 
-import { getFieldSyntax, isMdxSyntax } from './syntax.js';
+import { getFieldSyntax } from './syntax.js';
+import { mdxEditorSyntax } from './syntaxes/mdx';
 
 /**
  * Create an entry draft for a file with the given configuration.
@@ -28,17 +28,7 @@ const check = (draft, config = {}, keyPath = 'body') =>
     fieldConfig: /** @type {any} */ ({ name: 'body', widget: 'richtext', ...config }),
     keyPath,
     draft,
-  }) === mdxSyntax;
-
-describe('isMdxSyntax()', () => {
-  it('tells the built-in MDX syntax from the others', () => {
-    expect(isMdxSyntax(mdxSyntax)).toBe(true);
-    expect(isMdxSyntax({ name: 'liquid', startCharacters: '{', readToken: () => null })).toBe(
-      false,
-    );
-    expect(isMdxSyntax(undefined)).toBe(false);
-  });
-});
+  }) === mdxEditorSyntax;
 
 describe('getFieldSyntax()', () => {
   beforeEach(() => {
@@ -60,7 +50,9 @@ describe('getFieldSyntax()', () => {
   it('follows the file extension if the field the component is in can’t be found', () => {
     const draft = createDraft({ extension: 'mdx' });
 
-    expect(getFieldSyntax({ fieldConfig: undefined, keyPath: 'body:c1:a', draft })).toBe(mdxSyntax);
+    expect(getFieldSyntax({ fieldConfig: undefined, keyPath: 'body:c1:a', draft })).toBe(
+      mdxEditorSyntax,
+    );
   });
 
   it('follows the key of the body field', () => {
@@ -145,22 +137,22 @@ describe('getFieldSyntax() with the `syntax` option', () => {
   it('takes the option from the field defaults', () => {
     cmsConfig.current = /** @type {any} */ ({ field_defaults: { richtext: { syntax: 'liquid' } } });
     expect(getSyntax({})).toBe(liquid);
-    expect(getSyntax({ syntax: 'mdx' })).toBe(mdxSyntax);
+    expect(getSyntax({ syntax: 'mdx' })).toBe(mdxEditorSyntax);
     expect(getSyntax({ format: 'html' })).toBeUndefined();
   });
 
   it('prefers the option to the extension of the file', () => {
-    expect(getSyntax({}, mdx)).toBe(mdxSyntax);
+    expect(getSyntax({}, mdx)).toBe(mdxEditorSyntax);
     expect(getSyntax({ syntax: 'liquid' }, mdx)).toBe(liquid);
   });
 
   it('returns the MDX syntax for `mdx`, which is the same as the format', () => {
-    expect(getSyntax({ syntax: 'mdx' })).toBe(mdxSyntax);
-    expect(getSyntax({ syntax: 'mdx', format: 'mdx' })).toBe(mdxSyntax);
+    expect(getSyntax({ syntax: 'mdx' })).toBe(mdxEditorSyntax);
+    expect(getSyntax({ syntax: 'mdx', format: 'mdx' })).toBe(mdxEditorSyntax);
   });
 
   it('prefers `format: mdx` to another syntax', () => {
-    expect(getSyntax({ syntax: 'liquid', format: 'mdx' })).toBe(mdxSyntax);
+    expect(getSyntax({ syntax: 'liquid', format: 'mdx' })).toBe(mdxEditorSyntax);
   });
 
   it('ignores the option with the `html` format and for the Markdown field type', () => {

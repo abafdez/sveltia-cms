@@ -1,13 +1,13 @@
 // @vitest-environment happy-dom
 /* eslint-disable jsdoc/require-jsdoc */
 
-import { mdxSyntax } from '@sveltia/ui';
 import { fromJS, isList } from 'immutable';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 
 import { getImageComponentDefs } from '$lib/services/contents/fields/rich-text/components/image';
 import { resolveTagComponent } from '$lib/services/contents/fields/rich-text/components/tag-components';
 import { IMAGE_OR_LINKED_IMAGE_REGEX } from '$lib/services/contents/fields/rich-text/constants';
+import { mdxEditorSyntax } from '$lib/services/contents/fields/rich-text/syntaxes/mdx';
 import { expectLinearTime } from '$lib/test/complexity';
 
 import {
@@ -711,12 +711,12 @@ describe('buildMarkdownWithPreviews', () => {
       const { markdown } = buildMarkdownWithPreviews(
         'import A from "a"\n\n<A><Note>{b}</Note></A>',
         [def],
-        { format: 'markdown', syntax: mdxSyntax },
+        { format: 'markdown', syntax: mdxEditorSyntax },
       );
 
       expect(markdown).toBe('\n\n<aside>{b}</aside>');
       expect(
-        buildMarkdownWithPreviews(undefined, [def], { format: 'markdown', syntax: mdxSyntax })
+        buildMarkdownWithPreviews(undefined, [def], { format: 'markdown', syntax: mdxEditorSyntax })
           .markdown,
       ).toBe('');
     });
@@ -751,14 +751,14 @@ describe('buildMarkdownWithPreviews', () => {
         buildMarkdownWithPreviews(
           '<Card title="a">\n\nb\n\n<Card title="c" />\n\n</Card>\n\n<Card {...d} />',
           defs,
-          { syntax: mdxSyntax },
+          { syntax: mdxEditorSyntax },
         ).markdown,
       ).toBe('<b>a</b>\n\nb\n\n<b>c</b>\n\n\n\n<code>&#60;Card &#47;&#62;</code>');
     });
 
     it('shows a component without `toPreview` like any other MDX syntax', () => {
       expect(
-        buildMarkdownWithPreviews('<Note a="b" />', defs, { syntax: mdxSyntax }).markdown,
+        buildMarkdownWithPreviews('<Note a="b" />', defs, { syntax: mdxEditorSyntax }).markdown,
       ).toBe('<code>&#60;Note &#47;&#62;</code>');
     });
   });

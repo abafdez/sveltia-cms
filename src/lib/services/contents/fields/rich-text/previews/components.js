@@ -21,17 +21,14 @@ import {
   isWithinRanges,
   startsHTMLBlock,
 } from '$lib/services/contents/fields/rich-text/previews/syntax';
-import { isMdxSyntax } from '$lib/services/contents/fields/rich-text/syntax';
-import { convertMdxToMarkdown } from '$lib/services/contents/fields/rich-text/syntaxes/mdx/preview';
 import { getOrCreate } from '$lib/services/utils/cache';
 import { getRegex } from '$lib/services/utils/regex';
 
 /**
- * @import { TextEditorSyntax } from '@sveltia/ui';
  * @import { List, MapOf } from 'immutable';
  * @import { ReactElement } from 'react';
  * @import { TextRange } from '$lib/services/contents/fields/rich-text/previews/syntax';
- * @import { ResolvedEditorComponentDefinition } from '$lib/types/private';
+ * @import { CmsEditorSyntax, ResolvedEditorComponentDefinition } from '$lib/types/private';
  * @import {
  * ApiAsset,
  * EditorComponentDefinition,
@@ -626,13 +623,13 @@ const buildHTMLWithPreviews = (html, componentDefs, previousPreviewMap, getAsset
 /**
  * Convert a value with a syntax to Markdown, which MDX does its own way.
  * @param {string} markdown Markdown with the syntax.
- * @param {TextEditorSyntax} syntax Syntax.
+ * @param {CmsEditorSyntax} syntax Syntax.
  * @param {TextRange[]} excludedRanges Ranges left as is, like the source of the components.
  * @returns {string} Markdown.
  */
 const convertSyntax = (markdown, syntax, excludedRanges) =>
-  isMdxSyntax(syntax)
-    ? convertMdxToMarkdown(markdown, excludedRanges)
+  syntax.convertToMarkdown
+    ? syntax.convertToMarkdown(markdown, excludedRanges)
     : convertSyntaxToMarkdown(markdown, syntax, { excludedRanges });
 
 /**
@@ -658,9 +655,9 @@ const convertSyntax = (markdown, syntax, excludedRanges) =>
  * path to the asset in the context of the entry draft. Defaults to one that never finds an asset.
  * @param {RichTextValueFormat} [options.format] Format of the value. With `html`, the value is
  * processed by {@link buildHTMLWithPreviews} instead.
- * @param {TextEditorSyntax} [options.syntax] Syntax of the value, like MDX, which is converted to
+ * @param {CmsEditorSyntax} [options.syntax] Syntax of the value, like MDX, which is converted to
  * Markdown, except the source of the components. See {@link convertSyntaxToMarkdown}, and
- * {@link convertMdxToMarkdown} for MDX.
+ * the `convertToMarkdown` function of the syntax, if any.
  * @returns {{
  * markdown: string,
  * previewMap: Map<string, ComponentPreview>,
