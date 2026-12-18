@@ -3492,6 +3492,19 @@
  * different paragraphs, which JSX tags can’t. Default: `false`.
  * @property {EditorSyntaxTags} [tags] How to read and write a tag, for editor components that are
  * written as tags of the syntax.
+ * @property {(args: {
+ * component: EditorComponentDefinition & { tag?: TagComponentOptions, jsx?: JsxComponentOptions },
+ * statements: string[],
+ * }) => string | undefined} [onInsertComponent] Function called when an editor component is
+ * inserted from the toolbar into a multi-line field, to add what the component needs to the
+ * statements of the field, like the `import` statement of an MDX component, or a `<script>` block.
+ * `component` is the definition of the component, with its `tag` if it’s written as a tag (its
+ * `id` has the `x-` prefix if it’s a custom one), and
+ * `statements` the source of each block the syntax reads as `statement` tokens (or the
+ * `isStatement` function accepts) at the top of the field, which may be none. It returns the new
+ * source of the first block, or the source of a new one at the top of the field if there is none,
+ * or `undefined` to leave the statements as they are. The change is made along with the insertion,
+ * so undoing one undoes the other. It isn’t called for a field whose value is a single line.
  * @see https://sveltiacms.app/docs/api/editor-syntaxes
  */
 

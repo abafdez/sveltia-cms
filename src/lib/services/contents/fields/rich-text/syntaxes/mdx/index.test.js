@@ -1,11 +1,7 @@
 import { mdxSyntax } from '@sveltia/ui';
-import { describe, expect, it, vi } from 'vitest';
-
-import { importComponent } from './import.js';
+import { describe, expect, it } from 'vitest';
 
 import { mdxEditorSyntax } from '.';
-
-vi.mock('./import.js', () => ({ importComponent: vi.fn() }));
 
 describe('mdxEditorSyntax', () => {
   it('is the syntax of Sveltia UI with the parts of the CMS', () => {
@@ -15,19 +11,27 @@ describe('mdxEditorSyntax', () => {
   });
 
   it('imports the component of the `jsx.import` option', () => {
-    const context = { draft: undefined, locale: 'en', keyPath: 'body' };
     const jsx = { name: 'A', import: "import A from 'a'" };
 
+    expect(
+      // @ts-ignore
+      mdxEditorSyntax.onInsertComponent?.({
+        component: { jsx },
+        statements: ['export const b = 1'],
+      }),
+    ).toBe("export const b = 1\nimport A from 'a'");
     // @ts-ignore
-    mdxEditorSyntax.onInsertComponent?.({ component: { jsx }, ...context });
-    expect(importComponent).toHaveBeenCalledWith({ jsx, ...context });
+    expect(mdxEditorSyntax.onInsertComponent?.({ component: { jsx }, statements: [] })).toBe(
+      "import A from 'a'",
+    );
   });
 
   it('imports nothing for any other component', () => {
     // @ts-ignore
-    mdxEditorSyntax.onInsertComponent?.({ component: { jsx: { name: 'A' } } });
+    expect(
+      mdxEditorSyntax.onInsertComponent?.({ component: { jsx: { name: 'A' } }, statements: [] }),
+    ).toBeUndefined();
     // @ts-ignore
-    mdxEditorSyntax.onInsertComponent?.({ component: {} });
-    expect(importComponent).not.toHaveBeenCalled();
+    expect(mdxEditorSyntax.onInsertComponent?.({ component: {}, statements: [] })).toBeUndefined();
   });
 });

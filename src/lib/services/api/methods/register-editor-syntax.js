@@ -103,7 +103,7 @@ const registerEditorSyntax = (name, syntax) => {
     'a boolean',
   );
 
-  ['needsEscape', 'escape', 'isStatement', 'formatTag'].forEach((key) => {
+  ['needsEscape', 'escape', 'isStatement', 'formatTag', 'onInsertComponent'].forEach((key) => {
     assertOptionalFunction(syntax, key, 'syntax.');
   });
 

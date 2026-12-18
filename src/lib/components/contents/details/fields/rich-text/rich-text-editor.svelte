@@ -44,6 +44,7 @@
     getToolbarButtons,
     resolveAllowNestedComponents,
   } from '$lib/services/contents/fields/rich-text/options';
+  import { updateStatements } from '$lib/services/contents/fields/rich-text/statements';
   import { getFieldSyntax } from '$lib/services/contents/fields/rich-text/syntax';
   import { getCanonicalLocale, getDirection } from '$lib/services/contents/i18n';
   import { getAcceptedFileTypes } from '$lib/services/integrations/media-libraries/default';
@@ -162,19 +163,14 @@
           new EditorComponent(def, {
             syntax,
             /**
-             * Let the syntax add to the field a component being inserted, e.g. its `import`
-             * statement.
+             * Let the syntax add to the statements of the field a component being inserted, e.g.
+             * its `import` statement.
              * @param {ResolvedEditorComponentDefinition} component Component.
              */
             onInsert: (component) => {
               // There is no place for a statement in a single line of text
-              if (rootMultiline) {
-                syntax?.onInsertComponent?.({
-                  component,
-                  draft: entryDraft.current,
-                  locale,
-                  keyPath,
-                });
+              if (rootMultiline && syntax) {
+                updateStatements({ syntax, component, draft: entryDraft.current, locale, keyPath });
               }
             },
           })

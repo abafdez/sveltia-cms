@@ -2897,17 +2897,13 @@
  */
 
 /**
- * Syntax with the parts the CMS adds to it: the built-in MDX syntax has them, while one registered
- * with `CMS.registerEditorSyntax()` doesn’t.
+ * Syntax with the parts the CMS adds to it. `onInsertComponent` is public, so a syntax registered
+ * with `CMS.registerEditorSyntax()` can have it, while the other two are only for the built-in MDX
+ * syntax.
  * @typedef {import('@sveltia/ui').TextEditorSyntax & {
  * convertToMarkdown?: (markdown: string, excludedRanges?: [number, number][]) => string,
  * convertImage?: (image: string) => string,
- * onInsertComponent?: (args: {
- * component: ResolvedEditorComponentDefinition,
- * draft: EntryDraft | null | undefined,
- * locale: InternalLocaleCode,
- * keyPath: FieldKeyPath,
- * }) => void,
+ * onInsertComponent?: import('$lib/types/public').EditorSyntax['onInsertComponent'],
  * }} CmsEditorSyntax
  * Functions: `convertToMarkdown` converts a value with the syntax to Markdown for the preview, in
  * place of the generic conversion; `convertImage` converts the Markdown or HTML of a built-in image
