@@ -8,6 +8,7 @@ import { findSyntaxTokens } from '@sveltia/ui';
 
 import {
   fromTagElement,
+  SOURCE_FIELD_NAME,
   toTagElement,
   VARIANT_FIELD_NAME,
 } from '$lib/services/contents/fields/rich-text/components/tag-element';
@@ -215,9 +216,9 @@ const createTagPattern = (component) => {
 
 /**
  * Convert the definition of a component with the `tag` or `jsx` option to the shape of any other
- * field-based one, so the editor and the preview can handle it the same way. A component with the
- * `variant` option gets a hidden field to keep the variant of a tag it has read, which is written
- * back as it was.
+ * field-based one, so the editor and the preview can handle it the same way. It gets a hidden
+ * field to keep the source of a tag it has read, which is written back as it was unless the values
+ * change, and another to keep the variant of the tag if the component has the `variant` option.
  * @param {JsxEditorComponentDefinition | TagEditorComponentDefinition} definition Definition passed
  * to the `CMS.registerEditorComponent()` API.
  * @returns {ResolvedEditorComponentDefinition} Resolved definition.
@@ -237,16 +238,12 @@ export const resolveTagComponent = (definition) => {
     );
   }
 
-  const fields = tag.variant
-    ? [
-        ...definition.fields,
-        /** @type {import('$lib/types/public').Field} */ ({
-          name: VARIANT_FIELD_NAME,
-          widget: 'hidden',
-          default: tag.variant,
-        }),
-      ]
-    : definition.fields;
+  /** @type {import('$lib/types/public').Field[]} */
+  const fields = [
+    ...definition.fields,
+    ...(tag.variant ? [{ name: VARIANT_FIELD_NAME, widget: 'hidden', default: tag.variant }] : []),
+    { name: SOURCE_FIELD_NAME, widget: 'hidden', required: false },
+  ];
 
   const resolved = { ...definition, tag, fields };
 
@@ -259,10 +256,17 @@ export const resolveTagComponent = (definition) => {
      * @param {RegExpMatchArray} match Match.
      * @returns {Record<string, any>} Values.
      */
-    fromBlock: ([, source]) =>
-      /** @type {Record<string, any>} */ (
-        fromTagElement(source, resolved, /** @type {TextEditorSyntax} */ (getTagSyntax(resolved)))
-      ),
+    fromBlock: ([, source]) => {
+      const props = fromTagElement(
+        source,
+        resolved,
+        /** @type {TextEditorSyntax} */ (getTagSyntax(resolved)),
+      );
+
+      return /** @type {Record<string, any>} */ (
+        props && { ...props, [SOURCE_FIELD_NAME]: source }
+      );
+    },
     /**
      * Write the element.
      * @param {Record<string, any>} props Field values.

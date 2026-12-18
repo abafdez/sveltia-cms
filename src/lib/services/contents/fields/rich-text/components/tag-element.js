@@ -45,6 +45,12 @@ export const CHILDREN_FIELD_NAME = 'children';
 export const VARIANT_FIELD_NAME = '__tag_variant';
 
 /**
+ * Name of the hidden field that holds the source of a tag that has been read, so it’s written back
+ * as it was unless the component is edited.
+ */
+export const SOURCE_FIELD_NAME = '__tag_source';
+
+/**
  * Get the name of the attribute a field is written as: a number for a field with the `position`
  * option, as the syntax names a positional parameter, otherwise the name of the field.
  * @param {Field} field Field.
@@ -62,7 +68,10 @@ const getAttributeName = (field) => {
  * @returns {Field[]} Fields.
  */
 const getAttributeFields = (fields) =>
-  fields.filter(({ name }) => name !== CHILDREN_FIELD_NAME && name !== VARIANT_FIELD_NAME);
+  fields.filter(
+    ({ name }) =>
+      name !== CHILDREN_FIELD_NAME && name !== VARIANT_FIELD_NAME && name !== SOURCE_FIELD_NAME,
+  );
 
 /**
  * Remove the blank lines around the content of a block element, and the indentation all of its
@@ -185,13 +194,13 @@ const hasPlainTextChildren = (fields) =>
   );
 
 /**
- * Write an element with the given field values.
+ * Write an element with the given field values, in the form the syntax gives it.
  * @param {Record<string, any>} props Field values.
  * @param {TagComponent} component Component.
  * @param {TextEditorSyntax} syntax Syntax.
  * @returns {string} Source.
  */
-export const toTagElement = (props, { tag: { name, inline, variant }, fields }, syntax) => {
+const writeTagElement = (props, { tag: { name, inline, variant }, fields }, syntax) => {
   const { tags } = /** @type {Required<TextEditorSyntax>} */ (syntax);
 
   const attributes = Object.fromEntries(
@@ -262,10 +271,34 @@ export const fromTagElement = (source, component, syntax) => {
       : {}),
   };
 
-  const newElement = readElement(toTagElement(props, component, syntax), component, syntax);
+  const newElement = readElement(writeTagElement(props, component, syntax), component, syntax);
 
   return equal(newElement?.attributes, attributes) &&
     (newElement?.children ?? '') === (children ?? '')
     ? props
     : undefined;
+};
+
+/**
+ * Write an element with the given field values. If they are those of the element that was read,
+ * given as the `__tag_source` value, that element is returned as it was, with the form the author
+ * gave it, like `{{< a />}}` instead of `{{< a >}}`, rather than written in the form of the syntax.
+ * @param {Record<string, any>} props Field values.
+ * @param {TagComponent} component Component.
+ * @param {TextEditorSyntax} syntax Syntax.
+ * @returns {string} Source.
+ */
+export const toTagElement = (props, component, syntax) => {
+  const { [SOURCE_FIELD_NAME]: source, ...values } = props;
+  const element = writeTagElement(values, component, syntax);
+
+  if (typeof source !== 'string') {
+    return element;
+  }
+
+  const readValues = fromTagElement(source, component, syntax);
+
+  return readValues && element === writeTagElement(readValues, component, syntax)
+    ? source
+    : element;
 };

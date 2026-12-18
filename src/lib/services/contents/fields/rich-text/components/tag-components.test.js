@@ -91,7 +91,7 @@ describe('resolveTagComponent()', () => {
 
     expect(pattern.multiline).toBe(true);
     expect(match[0]).toBe('<Card title="a" />');
-    expect(fromBlock(match)).toEqual({ title: 'a' });
+    expect(fromBlock(match)).toEqual({ title: 'a', __tag_source: '<Card title="a" />' });
     expect(toBlock({ title: 'b' })).toBe('<Card title="b" />');
     expect(jsx).toBe(CARD.jsx);
     expect('a\n<Card />'.match(pattern)).toBeNull();
@@ -202,14 +202,43 @@ describe('with a syntax other than MDX', () => {
       open: true,
       children: 'text',
       __tag_variant: '%',
+      __tag_source: '{{% note "Title" type="info" open %}}\ntext\n{{% /note %}}',
     });
     expect(toBlock({ ...props, title: 'Other', __tag_variant: '<' })).toBe(
       '{{< note "Other" type="info" open >}}\ntext\n{{< /note >}}',
     );
   });
 
+  it('writes a tag back as it was written unless a value changes', () => {
+    const source = '{{< figure "a"   >}}';
+    const props = fromBlock(match('{{% note "a"   %}}\n\n  b\n{{% /note %}}'));
+
+    expect(toBlock(props)).toBe('{{% note "a"   %}}\n\n  b\n{{% /note %}}');
+    expect(toBlock({ ...props, title: 'c' })).toBe('{{% note "c" %}}\nb\n{{% /note %}}');
+    // A field that the tag doesn’t have, with its value left empty
+    expect(toBlock({ ...props, type: '', open: false })).toBe(
+      '{{% note "a"   %}}\n\n  b\n{{% /note %}}',
+    );
+
+    const {
+      fromBlock: readFigure,
+      toBlock: writeFigure,
+      pattern: figurePattern,
+    } = /** @type {any} */ (
+      resolveTagComponent({ ...FIGURE, tag: { ...FIGURE.tag, variant: '<' } })
+    );
+
+    expect(writeFigure(readFigure(source.match(figurePattern)))).toBe(source);
+    expect(writeFigure({ ...readFigure(source.match(figurePattern)), alt: 'b' })).toBe(
+      '{{< figure "a" "b" >}}',
+    );
+  });
+
   it('writes the variant of the component for a new tag, and parameters by position', () => {
-    expect(fields.at(-1)).toEqual({ name: '__tag_variant', widget: 'hidden', default: '%' });
+    expect(fields.slice(-2)).toEqual([
+      { name: '__tag_variant', widget: 'hidden', default: '%' },
+      { name: '__tag_source', widget: 'hidden', required: false },
+    ]);
     expect(toBlock({ title: 'A', children: 'b', __tag_variant: '%' })).toBe(
       '{{% note "A" %}}\nb\n{{% /note %}}',
     );
