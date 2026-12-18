@@ -45,7 +45,7 @@
     getToolbarButtons,
     resolveAllowNestedComponents,
   } from '$lib/services/contents/fields/rich-text/options';
-  import { isMdxField } from '$lib/services/contents/fields/rich-text/syntax';
+  import { getFieldSyntax, isMdxSyntax } from '$lib/services/contents/fields/rich-text/syntax';
   import { getCanonicalLocale, getDirection } from '$lib/services/contents/i18n';
   import { getAcceptedFileTypes } from '$lib/services/integrations/media-libraries/default';
   import { syncValues, watch } from '$lib/services/utils/state.svelte';
@@ -144,11 +144,13 @@
   );
   const allowNestedComponents = $derived(resolveAllowNestedComponents(rootFieldConfig));
   const rootMultiline = $derived(rootFieldConfig?.multiline ?? defaultConfig.multiline ?? true);
-  // A field within an editor component can hold HTML, even if the root field holds MDX
-  const isMdx = $derived(
-    format !== 'html' &&
-      isMdxField({ fieldConfig: rootFieldConfig, keyPath, draft: entryDraft.current }),
+  // A field within an editor component can hold HTML, even if the root field holds a syntax
+  const syntax = $derived(
+    format === 'html'
+      ? undefined
+      : getFieldSyntax({ fieldConfig: rootFieldConfig, keyPath, draft: entryDraft.current }),
   );
+  const isMdx = $derived(isMdxSyntax(syntax));
   const components = $derived(
     getAvailableComponentDefs({
       fieldConfig,
@@ -296,12 +298,13 @@
       Reset the editor when the configuration changes. It happens when fields are reordered or
       removed in a variable type list field. @see https://github.com/sveltia/sveltia-cms/issues/480
     -->
-    {#key JSON.stringify([fieldConfig, isMdx])}
+    {#key JSON.stringify([fieldConfig, syntax?.name])}
       <TextEditor
         bind:this={textEditor}
         lang={getCanonicalLocale(locale)}
         dir={getDirection(locale)}
-        format={isMdx ? 'mdx' : format}
+        {format}
+        {syntax}
         {modes}
         {buttons}
         components={imageInsertion.editorComponents}
@@ -336,8 +339,8 @@
   {/await}
 </div>
 
-{#if isMdx && !readonly}
-  <SyntaxWarning value={inputValue} />
+{#if syntax && !readonly}
+  <SyntaxWarning value={inputValue} {syntax} />
 {/if}
 
 {#if srcFieldConfig}

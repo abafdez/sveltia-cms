@@ -111,6 +111,33 @@ const checkImageFields = ({ config, context, collectors }) => {
 };
 
 /**
+ * Warn about the `syntax` option of a field whose `format` option can’t have another syntax: `html`
+ * has none, and `mdx` is MDX. `syntax: mdx` is the same as the format, so it’s not reported. A
+ * syntax from the field defaults is left alone, as it’s meant for the fields it applies to. A name
+ * that isn’t registered isn’t reported here, as it can be registered after the configuration is
+ * parsed; see `getFieldSyntax()`.
+ * @param {FieldParserArgs} args Arguments.
+ */
+const checkSyntax = ({ config, context, collectors }) => {
+  const { syntax, format = context.cmsConfig?.field_defaults?.richtext?.format } =
+    /** @type {RichTextField} */ (config);
+
+  if (syntax === undefined) {
+    return;
+  }
+
+  if (format === 'html' || (format === 'mdx' && syntax !== 'mdx')) {
+    addMessage({
+      type: 'warning',
+      strKey: 'syntax_ignored',
+      values: { format },
+      context,
+      collectors,
+    });
+  }
+};
+
+/**
  * Parse and validate a RichText field configuration.
  * @param {FieldParserArgs} args Arguments.
  */
@@ -118,4 +145,5 @@ export const parseRichTextFieldConfig = (args) => {
   checkUnsupportedOptions({ ...args, UNSUPPORTED_OPTIONS });
   checkSingleLineOptions(args);
   checkImageFields(args);
+  checkSyntax(args);
 };

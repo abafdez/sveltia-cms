@@ -1,6 +1,7 @@
 // @vitest-environment happy-dom
 /* eslint-disable jsdoc/require-jsdoc */
 
+import { mdxSyntax } from '@sveltia/ui';
 import { fromJS, isList } from 'immutable';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 
@@ -710,12 +711,13 @@ describe('buildMarkdownWithPreviews', () => {
       const { markdown } = buildMarkdownWithPreviews(
         'import A from "a"\n\n<A><Note>{b}</Note></A>',
         [def],
-        { format: 'markdown', isMdx: true },
+        { format: 'markdown', syntax: mdxSyntax },
       );
 
       expect(markdown).toBe('\n\n<aside>{b}</aside>');
       expect(
-        buildMarkdownWithPreviews(undefined, [def], { format: 'markdown', isMdx: true }).markdown,
+        buildMarkdownWithPreviews(undefined, [def], { format: 'markdown', syntax: mdxSyntax })
+          .markdown,
       ).toBe('');
     });
 
@@ -749,14 +751,47 @@ describe('buildMarkdownWithPreviews', () => {
         buildMarkdownWithPreviews(
           '<Card title="a">\n\nb\n\n<Card title="c" />\n\n</Card>\n\n<Card {...d} />',
           defs,
-          { isMdx: true },
+          { syntax: mdxSyntax },
         ).markdown,
       ).toBe('<b>a</b>\n\nb\n\n<b>c</b>\n\n\n\n<code>&#60;Card &#47;&#62;</code>');
     });
 
     it('shows a component without `toPreview` like any other MDX syntax', () => {
-      expect(buildMarkdownWithPreviews('<Note a="b" />', defs, { isMdx: true }).markdown).toBe(
-        '<code>&#60;Note &#47;&#62;</code>',
+      expect(
+        buildMarkdownWithPreviews('<Note a="b" />', defs, { syntax: mdxSyntax }).markdown,
+      ).toBe('<code>&#60;Note &#47;&#62;</code>');
+    });
+  });
+
+  describe('with a syntax other than MDX', () => {
+    /** @type {any} */
+    const syntax = {
+      name: 'liquid',
+      startCharacters: '{',
+      readToken: (/** @type {string} */ text, /** @type {number} */ index) => {
+        const match = /\{\{.*?\}\}/y.exec(text.slice(index));
+
+        return match ? { type: 'expression', start: index, end: index + match[0].length } : null;
+      },
+    };
+
+    it('shows its syntax as code, except the source of the components', () => {
+      const defs = [
+        {
+          id: 'note',
+          label: 'Note',
+          fields: [],
+          pattern: /\[note\](?<content>.*?)\[\/note\]/gs,
+          toBlock: ({ content }) => `[note]${content}[/note]`,
+          toPreview: ({ content }) => `<b>${content}</b>`,
+        },
+      ];
+
+      expect(
+        buildMarkdownWithPreviews('a {{ b }} [note]{{ c }}[/note]', defs, { syntax }).markdown,
+      ).toBe('a <code>&#123;&#123; b &#125;&#125;</code> <b>{{ c }}</b>');
+      expect(buildMarkdownWithPreviews('a {{ b }}', [], { syntax: undefined }).markdown).toBe(
+        'a {{ b }}',
       );
     });
   });

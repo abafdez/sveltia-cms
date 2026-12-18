@@ -1,7 +1,7 @@
 import { afterEach, beforeEach, describe, expect, onTestFinished, test, vi } from 'vitest';
 import { page, userEvent } from 'vitest/browser';
 
-import { customComponentRegistry } from '$lib/services/api/registries';
+import { customComponentRegistry, customEditorSyntaxRegistry } from '$lib/services/api/registries';
 import { globalAssetFolder } from '$lib/services/assets/folders';
 import { cmsConfig } from '$lib/services/config';
 import { trackPendingFieldUpdate } from '$lib/services/contents/editor/pending';
@@ -1633,6 +1633,75 @@ describe('RichTextEditor', () => {
       await expect
         .poll(() => page.getByRole('textbox').element().querySelector('.syntax-node'))
         .not.toBeNull();
+    });
+  });
+
+  describe('with a syntax registered with `CMS.registerEditorSyntax()`', () => {
+    /** @type {any} */
+    const liquid = {
+      name: 'liquid',
+      startCharacters: '{',
+      escapeCharacters: '{',
+      allowSplitTags: true,
+      /**
+       * Read a tag like `{% note %}`, `{% endnote %}` or an expression like `{{ a }}`.
+       * @param {string} text Text.
+       * @param {number} index Index.
+       * @returns {any} Token.
+       */
+      readToken: (text, index) => {
+        const match = /\{(?:\{[^}]*\}\}|%\s*(end)?(\w+)\s*%\})/y;
+
+        match.lastIndex = index;
+
+        const [source, isClose, name] = match.exec(text) ?? [];
+
+        if (!source) {
+          return null;
+        }
+
+        const end = index + source.length;
+
+        return name
+          ? { type: 'tag', start: index, end, name, kind: isClose ? 'close' : 'open' }
+          : { type: 'expression', start: index, end };
+      },
+    };
+
+    beforeEach(() => {
+      customEditorSyntaxRegistry.set('liquid', liquid);
+    });
+
+    afterEach(() => {
+      customEditorSyntaxRegistry.clear();
+    });
+
+    test('keeps the syntax while the text around it is edited', async () => {
+      const value = 'Hello\n\n{{ page.title }}';
+      const { props } = await renderEditor(value, { syntax: 'liquid' });
+      const editor = page.getByRole('textbox');
+
+      await expect
+        .poll(() => editor.element().querySelector('.syntax-node')?.textContent)
+        .toBe('{{ page.title }}');
+      await userEvent.click(/** @type {Element} */ (editor.element().querySelector('p')));
+      await userEvent.keyboard('{End} {{a}');
+      await expect.poll(() => props.currentValue).toBe(value.replace('Hello', 'Hello \\{a}'));
+    });
+
+    test('warns of a tag that isn’t closed, in the format of the syntax', async () => {
+      await renderEditor('{% note %}\n\nHello', { syntax: 'liquid' });
+      await expect.element(page.getByRole('alert')).toMatchTextContent(/<note>/);
+    });
+
+    test('edits the value as plain Markdown for a syntax that isn’t registered', async () => {
+      const warn = vi.spyOn(console, 'warn').mockImplementation(() => {});
+
+      onTestFinished(() => warn.mockRestore());
+      await renderEditor('{{ a }}', { syntax: 'unregistered' });
+      await expect.poll(() => page.getByRole('textbox').element().textContent).toContain('{{ a }}');
+      expect(page.getByRole('textbox').element().querySelector('.syntax-node')).toBeNull();
+      expect(page.getByRole('alert').elements()).toHaveLength(0);
     });
   });
 });

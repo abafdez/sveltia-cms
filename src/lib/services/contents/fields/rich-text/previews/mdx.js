@@ -2,25 +2,16 @@ import { findSyntaxTokens, getLineIndents, mdxSyntax } from '@sveltia/ui';
 
 import { parseLiteral } from '$lib/services/contents/fields/rich-text/components/jsx-literals';
 import { VOID_ELEMENTS } from '$lib/services/contents/fields/rich-text/previews/blocks';
+import {
+  convertSyntaxToMarkdown,
+  escapeText,
+  toInlineCode,
+} from '$lib/services/contents/fields/rich-text/previews/custom-syntax';
 
 /**
  * @import { TextRange } from '$lib/services/contents/fields/rich-text/previews/syntax';
  * @import { SyntaxToken } from '$lib/types/private';
  */
-
-/**
- * Escape every ASCII punctuation character in the given text with a character reference, so it’s
- * read as text in both Markdown and HTML.
- * @param {string} text Text.
- * @returns {string} Escaped text.
- */
-const escapeText = (text) => text.replace(/[!-/:-@[-`{-~]/g, (char) => `&#${char.charCodeAt(0)};`);
-/**
- * Create inline code that’s read the same way in both Markdown and HTML.
- * @param {string} source Source.
- * @returns {string} HTML.
- */
-const toInlineCode = (source) => `<code>${escapeText(source.replace(/\s+/g, ' '))}</code>`;
 
 /**
  * Get the text of an expression that’s nothing but a string or a number.
@@ -192,52 +183,9 @@ const findElementIndents = (markdown, tokens) => {
  * which has its own preview.
  * @returns {string} Markdown.
  */
-export const convertMdxToMarkdown = (markdown, excludedRanges = []) => {
-  const { tokens } = findSyntaxTokens(markdown, mdxSyntax);
-
-  /**
-   * Check if the given range is outside the excluded ones.
-   * @param {number} start Start index.
-   * @param {number} end End index.
-   * @returns {boolean} Result.
-   */
-  const isIncluded = (start, end) =>
-    !excludedRanges.some(([rangeStart, rangeEnd]) => start < rangeEnd && end > rangeStart);
-
-  const targets = tokens.filter(({ start, end }) => isIncluded(start, end));
-
-  const edits = [
-    ...findElementIndents(markdown, targets)
-      // The indentation can be within an expression that spans lines
-      .filter(
-        ([start, end]) =>
-          isIncluded(start, end) &&
-          !targets.some((token) => start < token.end && end > token.start),
-      )
-      .map(([start, end]) => ({ start, end, text: '' })),
-    ...targets.map((token) => ({
-      start: token.start,
-      end: token.end,
-      text: replaceToken(markdown, token),
-    })),
-  ].sort((a, b) => a.start - b.start);
-
-  let result = '';
-  let index = 0;
-
-  edits.forEach(({ start, end, text }) => {
-    result += markdown.slice(index, start);
-
-    // A `<` right before the syntax is text, but would start a tag along with what comes after the
-    // syntax once that’s removed or replaced, like `<{/**/}img onerror=…>`. The preview may not be
-    // sanitized, and the value can come from a URL; see `sanitizeDynamicValue()`
-    if (result.endsWith('<')) {
-      result = result.replace(/(?<!\\)((?:\\\\)*)\\?<$/, '$1&lt;');
-    }
-
-    result += text;
-    index = end;
+export const convertMdxToMarkdown = (markdown, excludedRanges = []) =>
+  convertSyntaxToMarkdown(markdown, mdxSyntax, {
+    excludedRanges,
+    replaceToken,
+    findRanges: findElementIndents,
   });
-
-  return result + markdown.slice(index);
-};

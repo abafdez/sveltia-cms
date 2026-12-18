@@ -1535,6 +1535,17 @@
  * with an element the rich text mode cannot handle, like `<video>` without a component for it, can
  * only be edited in the raw mode. Attributes the editor doesn’t use, like `class`, are dropped once
  * the content is changed in the rich text mode.
+ * @property {string} [syntax] Name of a syntax registered with `CMS.registerEditorSyntax()`, like
+ * `hugo` or `liquid`, which the editor keeps intact like it does MDX with the `mdx` format: its
+ * tags, expressions and statements are shown as source in the rich text mode, where they can be
+ * removed but not edited, and are kept as written. Any other text that would be read as the syntax
+ * is escaped, and a warning is shown for a tag without its counterpart or syntax that can’t be
+ * read. It can be given as the default with `field_defaults.richtext`. The syntax can be registered
+ * after the CMS is loaded, until the field is shown. Default: none. `mdx` is the same as the `mdx`
+ * format, which takes precedence over any other syntax. The option applies to the `markdown` format
+ * only, so it’s ignored with a warning for `html`, and a name that isn’t registered is reported in
+ * the browser console, and the field is edited as plain Markdown.
+ * @see https://sveltiacms.app/docs/api/editor-syntaxes
  * @see https://sveltiacms.app/docs/fields/richtext
  */
 

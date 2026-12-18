@@ -190,3 +190,51 @@ describe('parseRichTextFieldConfig with `image_fields`', () => {
     expect(getMessages({ image_fields: 'src' })).toHaveLength(1);
   });
 });
+
+describe('parseRichTextFieldConfig with the `syntax` option', () => {
+  /**
+   * Parse a field, with the given options and default options.
+   * @param {Record<string, any>} options Field options.
+   * @param {Record<string, any>} [defaults] Options in `field_defaults.richtext`.
+   * @returns {any[]} Messages.
+   */
+  const parse = (options, defaults = {}) => {
+    vi.mocked(addMessage).mockClear();
+
+    parseRichTextFieldConfig({
+      config: /** @type {any} */ ({ name: 'body', widget: 'richtext', ...options }),
+      context: /** @type {any} */ ({
+        ...context,
+        cmsConfig: { field_defaults: { richtext: defaults } },
+      }),
+      collectors,
+    });
+
+    return vi
+      .mocked(addMessage)
+      .mock.calls.filter(([{ strKey }]) => strKey === 'syntax_ignored')
+      .map(([{ type, values }]) => [type, values]);
+  };
+
+  test('warns that the option is ignored with the `html` format', () => {
+    expect(parse({ syntax: 'hugo', format: 'html' })).toEqual([['warning', { format: 'html' }]]);
+    expect(parse({ syntax: 'hugo' }, { format: 'html' })).toEqual([
+      ['warning', { format: 'html' }],
+    ]);
+  });
+
+  test('warns that the option is ignored with the `mdx` format, unless it is `mdx`', () => {
+    expect(parse({ syntax: 'hugo', format: 'mdx' })).toEqual([['warning', { format: 'mdx' }]]);
+    expect(parse({ syntax: 'mdx', format: 'mdx' })).toEqual([]);
+  });
+
+  test('does not warn with the `markdown` format, without a format, or without the option', () => {
+    expect(parse({ syntax: 'hugo', format: 'markdown' })).toEqual([]);
+    expect(parse({ syntax: 'hugo' })).toEqual([]);
+    expect(parse({ format: 'html' })).toEqual([]);
+  });
+
+  test('does not warn about a syntax from the defaults for a field with another format', () => {
+    expect(parse({ format: 'html' }, { syntax: 'hugo' })).toEqual([]);
+  });
+});

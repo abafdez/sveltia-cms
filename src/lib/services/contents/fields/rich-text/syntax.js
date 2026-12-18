@@ -1,30 +1,97 @@
+import { mdxSyntax } from '@sveltia/ui';
+
+import { customEditorSyntaxRegistry } from '$lib/services/api/registries';
 import { cmsConfig } from '$lib/services/config';
 import { getRootFieldName } from '$lib/services/contents/fields/rich-text/options';
 
 /**
+ * @import { TextEditorSyntax } from '@sveltia/ui';
  * @import { EntryDraft, FileConfig, InternalCollection } from '$lib/types/private';
  * @import { FieldKeyPath, MarkdownField, RichTextField } from '$lib/types/public';
  */
 
 /**
- * Check if the given field holds MDX. It does with the `mdx` format, or, unless another format is
- * specified, if it’s the body of an `.mdx` file. A field within a rich text editor component goes
- * by the field the component is in, as the component is part of its value.
+ * Names of the syntaxes that have already been reported as unknown, so each is only once, however
+ * often the field is rendered.
+ * @type {Set<string>}
+ */
+const reportedNames = new Set();
+
+/**
+ * Check if the given syntax is the built-in MDX one, which has parts of its own in the CMS, like
+ * the `import` statements of JSX components.
+ * @param {TextEditorSyntax | undefined} syntax Syntax.
+ * @returns {boolean} Result.
+ */
+export const isMdxSyntax = (syntax) => syntax?.name === mdxSyntax.name;
+
+/**
+ * Get a syntax by its name: `mdx`, or one registered with `CMS.registerEditorSyntax()`. The
+ * registry is read when it’s needed, so a syntax registered after the CMS is loaded is found.
+ * @param {string} name Syntax name.
+ * @returns {TextEditorSyntax | undefined} Syntax, or `undefined` if there is none. It’s reported
+ * once.
+ */
+const getSyntaxByName = (name) => {
+  if (name === mdxSyntax.name) {
+    return mdxSyntax;
+  }
+
+  const syntax = customEditorSyntaxRegistry.get(name);
+
+  if (!syntax && !reportedNames.has(name)) {
+    reportedNames.add(name);
+
+    // eslint-disable-next-line no-console
+    console.warn(
+      `The “${name}” syntax of a RichText field isn’t registered with ` +
+        '`CMS.registerEditorSyntax()`, so the field is edited as plain Markdown',
+    );
+  }
+
+  return syntax;
+};
+
+/**
+ * Get the syntax the given field keeps intact: MDX, or one registered with
+ * `CMS.registerEditorSyntax()`. A field has MDX with the `mdx` format, or, unless another format is
+ * specified, if it’s the body of an `.mdx` file. The `syntax` option takes any syntax by its name,
+ * unless the format is `html`, or `mdx`, which has its own. An unknown name is reported and the
+ * field gets none. A field within a rich text editor component goes by the field the component is
+ * in, as the component is part of its value.
  * @param {object} args Arguments.
  * @param {MarkdownField | RichTextField | undefined} args.fieldConfig Configuration of the field,
  * or of the field the component is in, if it can be found.
  * @param {FieldKeyPath} args.keyPath Key path of the field.
  * @param {EntryDraft | null | undefined} args.draft Entry draft the field is in, if any.
- * @returns {boolean} Result.
+ * @returns {TextEditorSyntax | undefined} Syntax, or `undefined` for plain Markdown and HTML.
  */
-export const isMdxField = ({ fieldConfig, keyPath, draft }) => {
-  const format =
+export const getFieldSyntax = ({ fieldConfig, keyPath, draft }) => {
+  const defaults = cmsConfig.current?.field_defaults?.richtext;
+
+  const { format, syntax: name } =
     fieldConfig?.widget === 'richtext'
-      ? (fieldConfig.format ?? cmsConfig.current?.field_defaults?.richtext?.format)
-      : undefined;
+      ? {
+          format: fieldConfig.format ?? defaults?.format,
+          syntax: fieldConfig.syntax ?? defaults?.syntax,
+        }
+      : {};
+
+  if (format === 'html') {
+    return undefined;
+  }
+
+  // `format: mdx` is `syntax: mdx`, so another syntax is ignored; see `parseRichTextFieldConfig()`
+  if (format === 'mdx') {
+    return mdxSyntax;
+  }
+
+  if (typeof name === 'string') {
+    return getSyntaxByName(name);
+  }
 
   if (format || !draft) {
-    return format === 'mdx';
+    return undefined;
   }
 
   const { collection, collectionFile, isIndexFile } = draft;
@@ -36,5 +103,7 @@ export const isMdxField = ({ fieldConfig, keyPath, draft }) => {
 
   const { extension } = (isIndexFile && file?.indexFile) || file || {};
 
-  return extension === 'mdx' && getRootFieldName(keyPath) === (file?.bodyField?.key ?? 'body');
+  return extension === 'mdx' && getRootFieldName(keyPath) === (file?.bodyField?.key ?? 'body')
+    ? mdxSyntax
+    : undefined;
 };

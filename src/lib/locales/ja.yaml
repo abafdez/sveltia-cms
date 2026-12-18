@@ -3095,6 +3095,8 @@ config:
     image_ai_unsupported_property: '`use_ai` オプションは `{$name}` プロパティでは利用できません。`alt`、`description`、`focus` で使用してください。'
     # RichText field: `image_fields` option given along with the options it replaces
     image_fields_precedence: '`image_fields` オプションが設定されているため、`linked_images` と `captioned_images` オプションは無視されます。代わりに `link` と `caption` を追加してください。'
+    # RichText field: `syntax` option given along with a `format` that has no custom syntax; {$format} is `html` or `mdx`; Don’t localize `syntax` and `format`
+    syntax_ignored: '`format` オプションが `{$format}` であるため、`syntax` オプションは無視されます。別の構文は `markdown` フォーマットでのみ使用できます。'
     # Don’t localize `picker_utc`, `input_timezone`, and `output_utc`
     conflicting_timezone_options: '`picker_utc` と新しいタイムゾーンオプション (`input_timezone` または `output_utc`) の両方が設定されています。新しいオプションが優先されます。設定から `picker_utc` を削除することを検討してください。'
     # Don’t localize `localize_format` and `format`

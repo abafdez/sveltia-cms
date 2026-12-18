@@ -1,20 +1,25 @@
 <!--
   @component
-  Show a warning if the value of a Markdown/RichText field holding MDX has a tag without its
-  counterpart, or syntax that can’t be read, as the site would fail to build. The value can still be
-  saved, as it can’t be ruled out that the site supports the syntax.
+  Show a warning if the value of a Markdown/RichText field with a syntax kept intact, like MDX, has
+  a tag without its counterpart, or syntax that can’t be read, as the site would fail to build. The
+  value can still be saved, as it can’t be ruled out that the site supports the syntax.
 -->
 <script>
   import { _ } from '@sveltia/i18n';
-  import { Alert, findSyntaxIssue, mdxSyntax } from '@sveltia/ui';
+  import { Alert, findSyntaxIssue } from '@sveltia/ui';
+
+  /**
+   * @import { TextEditorSyntax } from '@sveltia/ui';
+   */
 
   /**
    * @typedef {object} Props
-   * @property {string} value MDX.
+   * @property {string} value Value written in the syntax.
+   * @property {TextEditorSyntax} syntax Syntax.
    */
 
   /** @type {Props} */
-  let { value } = $props();
+  let { value, syntax } = $props();
 
   /** @type {ReturnType<typeof findSyntaxIssue>} */
   let issue = $state.raw();
@@ -24,7 +29,7 @@
     const currentValue = value;
 
     const timeout = window.setTimeout(() => {
-      issue = findSyntaxIssue(currentValue, mdxSyntax);
+      issue = findSyntaxIssue(currentValue, syntax);
     }, 500);
 
     return () => {

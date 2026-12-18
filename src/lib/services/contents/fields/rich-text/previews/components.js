@@ -14,6 +14,7 @@ import {
   getImageTitle,
   IMAGE_OR_LINKED_IMAGE_REGEX,
 } from '$lib/services/contents/fields/rich-text/constants';
+import { convertSyntaxToMarkdown } from '$lib/services/contents/fields/rich-text/previews/custom-syntax';
 import { convertMdxToMarkdown } from '$lib/services/contents/fields/rich-text/previews/mdx';
 import {
   getCodeRanges,
@@ -21,12 +22,15 @@ import {
   isWithinRanges,
   startsHTMLBlock,
 } from '$lib/services/contents/fields/rich-text/previews/syntax';
+import { isMdxSyntax } from '$lib/services/contents/fields/rich-text/syntax';
 import { getOrCreate } from '$lib/services/utils/cache';
 import { getRegex } from '$lib/services/utils/regex';
 
 /**
+ * @import { TextEditorSyntax } from '@sveltia/ui';
  * @import { List, MapOf } from 'immutable';
  * @import { ReactElement } from 'react';
+ * @import { TextRange } from '$lib/services/contents/fields/rich-text/previews/syntax';
  * @import { ResolvedEditorComponentDefinition } from '$lib/types/private';
  * @import {
  * ApiAsset,
@@ -620,6 +624,18 @@ const buildHTMLWithPreviews = (html, componentDefs, previousPreviewMap, getAsset
 };
 
 /**
+ * Convert a value with a syntax to Markdown, which MDX does its own way.
+ * @param {string} markdown Markdown with the syntax.
+ * @param {TextEditorSyntax} syntax Syntax.
+ * @param {TextRange[]} excludedRanges Ranges left as is, like the source of the components.
+ * @returns {string} Markdown.
+ */
+const convertSyntax = (markdown, syntax, excludedRanges) =>
+  isMdxSyntax(syntax)
+    ? convertMdxToMarkdown(markdown, excludedRanges)
+    : convertSyntaxToMarkdown(markdown, syntax, { excludedRanges });
+
+/**
  * Process a Markdown string by extracting editor component instances, computing their previews and
  * replacing each match with a placeholder `<span>` keyed to the preview map. The built-in image
  * components are left to Marked, and component syntax within code is left as is.
@@ -642,8 +658,9 @@ const buildHTMLWithPreviews = (html, componentDefs, previousPreviewMap, getAsset
  * path to the asset in the context of the entry draft. Defaults to one that never finds an asset.
  * @param {RichTextValueFormat} [options.format] Format of the value. With `html`, the value is
  * processed by {@link buildHTMLWithPreviews} instead.
- * @param {boolean} [options.isMdx] Whether the value is MDX, whose syntax is converted to Markdown,
- * except the source of the components. See {@link convertMdxToMarkdown}.
+ * @param {TextEditorSyntax} [options.syntax] Syntax of the value, like MDX, which is converted to
+ * Markdown, except the source of the components. See {@link convertSyntaxToMarkdown}, and
+ * {@link convertMdxToMarkdown} for MDX.
  * @returns {{
  * markdown: string,
  * previewMap: Map<string, ComponentPreview>,
@@ -655,7 +672,7 @@ const buildHTMLWithPreviews = (html, componentDefs, previousPreviewMap, getAsset
 export const buildMarkdownWithPreviews = (
   currentValue,
   componentDefs,
-  { previousPreviewMap, getAsset = getNoAsset, format = 'markdown', isMdx = false } = {},
+  { previousPreviewMap, getAsset = getNoAsset, format = 'markdown', syntax } = {},
 ) => {
   if (format === 'html') {
     return buildHTMLWithPreviews(currentValue ?? '', componentDefs, previousPreviewMap, getAsset);
@@ -664,9 +681,10 @@ export const buildMarkdownWithPreviews = (
   const context = createPreviewContext(previousPreviewMap, getAsset);
   const { previewMap, assetMap } = context;
 
-  const value = isMdx
-    ? convertMdxToMarkdown(
+  const value = syntax
+    ? convertSyntax(
         currentValue ?? '',
+        syntax,
         findOutermostMatches(currentValue ?? '', componentDefs).map(({ index, end }) => [
           index,
           end,
