@@ -1737,6 +1737,23 @@ describe('RichTextEditor', () => {
       expect(page.getByRole('menuitem', { name: 'Note' }).elements()).toHaveLength(0);
     });
 
+    test('offers a component with the `jsx` option in a field of any syntax', async () => {
+      customComponentRegistry.set('callout', {
+        id: 'callout',
+        label: 'Callout',
+        fields: [{ name: 'children' }],
+        jsx: { name: 'Callout' },
+      });
+      onTestFinished(() => {
+        customComponentRegistry.delete('callout');
+      });
+
+      await renderEditor('Hello', { syntax: 'liquid' });
+      await page.getByRole('button', { name: 'Insert' }).first().click();
+      await expect.element(page.getByRole('menuitem', { name: 'Callout' })).toBeVisible();
+      await userEvent.keyboard('{Escape}');
+    });
+
     test('edits the value as plain Markdown for a syntax that isn’t registered', async () => {
       const warn = vi.spyOn(console, 'warn').mockImplementation(() => {});
 

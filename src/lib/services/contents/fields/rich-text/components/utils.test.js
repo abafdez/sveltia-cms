@@ -450,4 +450,15 @@ describe('supportsSyntax()', () => {
     expect(supportsSyntax(/** @type {any} */ ({}), undefined)).toBe(true);
     expect(supportsSyntax(/** @type {any} */ ({}), hugo)).toBe(true);
   });
+
+  it('allows a component with the `jsx` shorthand in any field, as before the `tag` option', () => {
+    /** @type {any} */
+    const jsx = { jsx: { name: 'Callout' }, tag: { syntax: 'mdx', name: 'Callout' } };
+    /** @type {any} */
+    const hugo = { name: 'hugo', startCharacters: '{', readToken: () => null, tags: {} };
+
+    expect(supportsSyntax(jsx, undefined)).toBe(true);
+    expect(supportsSyntax(jsx, hugo)).toBe(true);
+    expect(supportsSyntax(jsx, { ...hugo, name: 'mdx' })).toBe(true);
+  });
 });
