@@ -171,3 +171,88 @@ describe('getFieldSyntax() with the `syntax` option', () => {
     );
   });
 });
+
+describe('getFieldSyntax() with the `extensions` option of a syntax', () => {
+  const mdsvex = {
+    name: 'mdsvex',
+    startCharacters: '{',
+    readToken: () => null,
+    extensions: ['svx'],
+  };
+
+  const svx = createDraft({ extension: 'svx' });
+
+  /**
+   * Get the syntax of a field.
+   * @param {any} draft Entry draft.
+   * @param {Record<string, any>} [config] Field options.
+   * @param {string} [keyPath] Key path.
+   * @returns {any} Syntax.
+   */
+  const getSyntax = (draft, config = {}, keyPath = 'body') =>
+    getFieldSyntax({
+      fieldConfig: /** @type {any} */ ({ name: 'body', widget: 'richtext', ...config }),
+      keyPath,
+      draft,
+    });
+
+  beforeEach(() => {
+    cmsConfig.current = /** @type {any} */ ({});
+    customEditorSyntaxRegistry.clear();
+  });
+
+  afterEach(() => {
+    customEditorSyntaxRegistry.clear();
+  });
+
+  it('gives the body of a file with the extension the syntax', () => {
+    customEditorSyntaxRegistry.set('mdsvex', mdsvex);
+
+    expect(getSyntax(svx)).toBe(mdsvex);
+    expect(getSyntax(svx, { widget: 'markdown' })).toBe(mdsvex);
+    expect(getSyntax(svx, {}, 'body:c12:text')).toBe(mdsvex);
+    expect(getSyntax(svx, {}, 'summary')).toBeUndefined();
+    expect(getSyntax(createDraft({ extension: 'md' }))).toBeUndefined();
+    expect(
+      getSyntax(createDraft({ bodyField: { key: 'text' }, extension: 'svx' }), {}, 'text'),
+    ).toBe(mdsvex);
+  });
+
+  it('follows the file of a collection and the index file', () => {
+    customEditorSyntaxRegistry.set('mdsvex', mdsvex);
+
+    const file = { extension: 'md', indexFile: { extension: 'svx' } };
+
+    expect(getSyntax(createDraft(file))).toBeUndefined();
+    expect(getSyntax(createDraft(file, { isIndexFile: true }))).toBe(mdsvex);
+    expect(
+      getSyntax({ collection: { _file: {} }, collectionFile: { _file: { extension: 'svx' } } }),
+    ).toBe(mdsvex);
+  });
+
+  it('is found even if the syntax is registered after a lookup, or replaced', () => {
+    expect(getSyntax(svx)).toBeUndefined();
+
+    customEditorSyntaxRegistry.set('mdsvex', mdsvex);
+
+    expect(getSyntax(svx)).toBe(mdsvex);
+
+    customEditorSyntaxRegistry.set('mdsvex', { ...mdsvex, extensions: ['other'] });
+
+    expect(getSyntax(svx)).toBeUndefined();
+  });
+
+  it('gives way to the format and syntax options of the field, and to MDX', () => {
+    customEditorSyntaxRegistry.set('mdsvex', { ...mdsvex, extensions: ['svx', 'mdx'] });
+    customEditorSyntaxRegistry.set('liquid', {
+      name: 'liquid',
+      startCharacters: '{',
+      readToken: () => null,
+    });
+
+    expect(getSyntax(svx, { format: 'markdown' })).toBeUndefined();
+    expect(getSyntax(svx, { format: 'mdx' })).toBe(mdxEditorSyntax);
+    expect(getSyntax(svx, { syntax: 'liquid' })?.name).toBe('liquid');
+    expect(getSyntax(createDraft({ extension: 'mdx' }))).toBe(mdxEditorSyntax);
+  });
+});

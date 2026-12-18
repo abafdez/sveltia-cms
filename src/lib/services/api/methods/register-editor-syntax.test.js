@@ -3,6 +3,7 @@
 import { beforeEach, describe, expect, test } from 'vitest';
 
 import { customEditorSyntaxRegistry } from '$lib/services/api/registries';
+import { collectionCacheMap } from '$lib/services/contents/collection';
 
 const { registerEditorSyntax } = await import('$lib/services/api/methods/register-editor-syntax');
 
@@ -64,6 +65,7 @@ describe('CMS.registerEditorSyntax()', () => {
           onInsertComponent: fn,
           allowSplitTags: true,
           readsLinkDestinations: true,
+          extensions: ['svx', 'md'],
           tags: { read: () => undefined, write: fn, escapeContent: fn, unescapeContent: fn },
         }),
       ),
@@ -113,6 +115,12 @@ describe('CMS.registerEditorSyntax()', () => {
     ['hasHtml', 'yes', 'a boolean'],
     ['allowSplitTags', 1, 'a boolean'],
     ['readsLinkDestinations', 'yes', 'a boolean'],
+    ['extensions', 'svx', 'an array of file extensions without a dot'],
+    ['extensions', ['svx', ''], 'an array of file extensions without a dot'],
+    ['extensions', ['.svx'], 'an array of file extensions without a dot'],
+    ['extensions', ['json'], 'an array of file extensions without a dot'],
+    ['extensions', ['yaml'], 'an array of file extensions without a dot'],
+    ['extensions', [1], 'an array of file extensions without a dot'],
     ['tags', 'x', 'an object'],
   ])('throws TypeError for an invalid `%s`: %s', (key, value, expected) => {
     expect(() => registerEditorSyntax('liquid', getSyntax({ [key]: value }))).toThrow(
@@ -130,6 +138,18 @@ describe('CMS.registerEditorSyntax()', () => {
     expect(() => registerEditorSyntax('liquid', getSyntax({ tags }))).toThrow(
       `The \`syntax.tags.${key}\` option for \`CMS.registerEditorSyntax()\` must be a function`,
     );
+  });
+
+  test('parses the collections again if the syntax has extensions', () => {
+    collectionCacheMap.set('posts', undefined);
+    registerEditorSyntax('liquid', getSyntax());
+    expect(collectionCacheMap.has('posts')).toBe(true);
+
+    registerEditorSyntax('liquid', getSyntax({ extensions: [] }));
+    expect(collectionCacheMap.has('posts')).toBe(true);
+
+    registerEditorSyntax('mdsvex', getSyntax({ extensions: ['svx'] }));
+    expect(collectionCacheMap.has('posts')).toBe(false);
   });
 
   test('does not register an invalid syntax', () => {

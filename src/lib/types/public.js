@@ -3494,6 +3494,13 @@
  * destination, like `{{< ref "a.md" >}}` in `[a]({{< ref "a.md" >}})`, though it has whitespace
  * that a destination can’t. The link text stays editable, and the destination is saved as written.
  * By default, the destination of a link is skipped, so syntax in it isn’t read. Default: `false`.
+ * @property {string[]} [extensions] File extensions, without a dot, like `['svx']`, whose body gets
+ * the syntax when the RichText field has no `format` or `syntax` option, as the body of an `.mdx`
+ * file gets MDX. Such a file is also a Markdown file with front matter, so the `frontmatter`
+ * format is detected from its content, and an `index_file` with the extension is recognized. A
+ * syntax registered after the configuration is parsed counts as soon as it’s registered. The
+ * extension of a data file can’t be used, and `mdx` stays MDX’s. If more than one syntax has an
+ * extension, the first registered one gets it.
  * @property {EditorSyntaxTags} [tags] How to read and write a tag, for editor components that are
  * written as tags of the syntax.
  * @property {(args: {

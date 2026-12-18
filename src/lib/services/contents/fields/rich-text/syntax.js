@@ -2,6 +2,7 @@ import { customEditorSyntaxRegistry } from '$lib/services/api/registries';
 import { cmsConfig } from '$lib/services/config';
 import { getRootFieldName } from '$lib/services/contents/fields/rich-text/components/utils';
 import { mdxEditorSyntax } from '$lib/services/contents/fields/rich-text/syntaxes/mdx';
+import { findSyntaxByExtension } from '$lib/services/contents/file/extensions';
 
 /**
  * @import {
@@ -54,10 +55,11 @@ const getSyntaxByName = (name) => {
 /**
  * Get the syntax the given field keeps intact: MDX, or one registered with
  * `CMS.registerEditorSyntax()`. A field has MDX with the `mdx` format, or, unless another format is
- * specified, if it’s the body of an `.mdx` file. The `syntax` option takes any syntax by its name,
- * unless the format is `html`, or `mdx`, which has its own. An unknown name is reported and the
- * field gets none. A field within a rich text editor component goes by the field the component is
- * in, as the component is part of its value.
+ * specified, if it’s the body of an `.mdx` file, or of a file with an extension that a registered
+ * syntax has in its `extensions` option, which gives it that syntax. The `syntax` option takes any
+ * syntax by its name, unless the format is `html`, or `mdx`, which has its own. An unknown name is
+ * reported and the field gets none. A field within a rich text editor component goes by the field
+ * the component is in, as the component is part of its value.
  * @param {object} args Arguments.
  * @param {MarkdownField | RichTextField | undefined} args.fieldConfig Configuration of the field,
  * or of the field the component is in, if it can be found.
@@ -102,7 +104,11 @@ export const getFieldSyntax = ({ fieldConfig, keyPath, draft }) => {
 
   const { extension } = (isIndexFile && file?.indexFile) || file || {};
 
-  return extension === 'mdx' && getRootFieldName(keyPath) === (file?.bodyField?.key ?? 'body')
-    ? mdxEditorSyntax
-    : undefined;
+  if (getRootFieldName(keyPath) !== (file?.bodyField?.key ?? 'body')) {
+    return undefined;
+  }
+
+  // The extension is looked up when the field is shown, so a syntax registered by a script that
+  // runs after the configuration is parsed counts
+  return extension === 'mdx' ? mdxEditorSyntax : findSyntaxByExtension(extension);
 };

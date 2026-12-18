@@ -2,6 +2,8 @@ import { isObject } from '@sveltia/utils/object';
 
 import { customEditorSyntaxRegistry } from '$lib/services/api/registries';
 import { assertNotReserved, assertOption } from '$lib/services/api/validate';
+import { collectionCacheMap } from '$lib/services/contents/collection';
+import { EXTENSION_FORMAT_MAP } from '$lib/services/contents/file/constants';
 import { isNonEmptyString } from '$lib/services/utils/string';
 
 /**
@@ -39,7 +41,8 @@ const assertOptionalFunction = (object, key, prefix) => {
  * @param {string} name Syntax name. This should match the `syntax` option of a RichText field where
  * the syntax will be used. `mdx` is built in and can’t be registered; use `format: mdx` for it.
  * @param {EditorSyntax} syntax Syntax. `startCharacters` and `readToken` are required. See the
- * {@link EditorSyntax} type for the other options.
+ * {@link EditorSyntax} type for the other options, like `extensions`, the file extensions whose
+ * body gets the syntax without a `syntax` option.
  * @throws {TypeError} If `name` is not a non-empty string, `syntax` is not an object, or any of its
  * options has the wrong type.
  * @throws {Error} If `name` is reserved for a built-in syntax.
@@ -66,6 +69,7 @@ const registerEditorSyntax = (name, syntax) => {
     hasHtml,
     allowSplitTags,
     readsLinkDestinations,
+    extensions,
     tags,
   } = syntax;
 
@@ -118,6 +122,21 @@ const registerEditorSyntax = (name, syntax) => {
     'a boolean',
   );
 
+  assertOption(
+    extensions === undefined ||
+      (Array.isArray(extensions) &&
+        extensions.every(
+          (extension) =>
+            isNonEmptyString(extension) &&
+            !extension.startsWith('.') &&
+            // A data file has no body to keep intact
+            !Object.keys(EXTENSION_FORMAT_MAP).includes(extension),
+        )),
+    'registerEditorSyntax',
+    'syntax.extensions',
+    'an array of file extensions without a dot, other than those of data files, like `svx`',
+  );
+
   ['needsEscape', 'escape', 'isStatement', 'formatTag', 'onInsertComponent'].forEach((key) => {
     assertOptionalFunction(syntax, key, 'syntax.');
   });
@@ -144,6 +163,12 @@ const registerEditorSyntax = (name, syntax) => {
 
   // The registered name is the one the `syntax` option of a field refers to
   customEditorSyntaxRegistry.set(name, { ...syntax, name });
+
+  // The extensions are read when a collection is parsed, which is when it’s first used, so one
+  // parsed before the registration is parsed again
+  if (extensions?.length) {
+    collectionCacheMap.clear();
+  }
 };
 
 // Export the function this way instead of `export const` to prevent the annotations from being
