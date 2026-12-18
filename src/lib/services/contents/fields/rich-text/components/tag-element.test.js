@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 
-import { fromJsxElement, readContent, toJsxElement } from './jsx-element.js';
+import { fromTagElement, readContent, toTagElement } from './tag-element.js';
 
 /**
  * Component with a field of each kind.
@@ -53,7 +53,7 @@ const BADGE = {
 /** @type {any} */
 const TWEET = { id: 'tweet', jsx: { name: 'Tweet' }, fields: [{ name: 'id' }] };
 
-describe('fromJsxElement() and toJsxElement()', () => {
+describe('fromTagElement() and toTagElement()', () => {
   it.each([
     ['<Card />', {}],
     ['<Card title="a" />', { title: 'a' }],
@@ -71,8 +71,8 @@ describe('fromJsxElement() and toJsxElement()', () => {
     ['<Card photos={[{ image: { src: "a" } }]} />', { photos: [{ image: { src: 'a' } }] }],
     ['<Card>\n\na {b}\n\n- c\n\n</Card>', { children: 'a {b}\n\n- c' }],
   ])('reads and writes %s', (source, props) => {
-    expect(fromJsxElement(source, CARD)).toEqual(props);
-    expect(toJsxElement(props, CARD)).toBe(source);
+    expect(fromTagElement(source, CARD)).toEqual(props);
+    expect(toTagElement(props, CARD)).toBe(source);
   });
 
   it.each([
@@ -98,8 +98,8 @@ describe('fromJsxElement() and toJsxElement()', () => {
     ['<Card>\n\n</Card>', {}, '<Card />'],
     ['<Card size={5} title="a" />', { size: 5, title: 'a' }, '<Card title="a" size={5} />'],
   ])('writes %j in its own style', (source, props, output) => {
-    expect(fromJsxElement(source, CARD)).toEqual(props);
-    expect(toJsxElement(props, CARD)).toBe(output);
+    expect(fromTagElement(source, CARD)).toEqual(props);
+    expect(toTagElement(props, CARD)).toBe(output);
   });
 
   it.each([
@@ -135,21 +135,21 @@ describe('fromJsxElement() and toJsxElement()', () => {
     '<Card>a</Card>',
     '<Card>\na</Card>',
   ])('leaves %j alone, which would be changed otherwise', (source) => {
-    expect(fromJsxElement(source, CARD)).toBeUndefined();
+    expect(fromTagElement(source, CARD)).toBeUndefined();
   });
 
   it('only reads content if there is a field for it', () => {
-    expect(fromJsxElement('<Tweet id="1">\na\n</Tweet>', TWEET)).toBeUndefined();
-    expect(toJsxElement({ id: '1', children: 'a' }, TWEET)).toBe('<Tweet id="1" />');
+    expect(fromTagElement('<Tweet id="1">\na\n</Tweet>', TWEET)).toBeUndefined();
+    expect(toTagElement({ id: '1', children: 'a' }, TWEET)).toBe('<Tweet id="1" />');
   });
 
   it('escapes the content of a plain text field', () => {
     const source = '<Badge color="red">a \\{b\\} \\<c \\\\ *d*</Badge>';
     const props = { color: 'red', children: 'a {b} <c \\ *d*' };
 
-    expect(fromJsxElement(source, BADGE)).toEqual(props);
-    expect(toJsxElement(props, BADGE)).toBe(source);
-    expect(toJsxElement({ children: 'a\n b' }, BADGE)).toBe('<Badge>a b</Badge>');
+    expect(fromTagElement(source, BADGE)).toEqual(props);
+    expect(toTagElement(props, BADGE)).toBe(source);
+    expect(toTagElement({ children: 'a\n b' }, BADGE)).toBe('<Badge>a b</Badge>');
   });
 });
 

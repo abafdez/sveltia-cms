@@ -6,7 +6,7 @@ import { globalAssetFolder } from '$lib/services/assets/folders';
 import { cmsConfig } from '$lib/services/config';
 import { trackPendingFieldUpdate } from '$lib/services/contents/editor/pending';
 import { processResource } from '$lib/services/contents/fields/file/process';
-import { importComponent } from '$lib/services/contents/fields/rich-text/components/jsx-import';
+import { importComponent } from '$lib/services/contents/fields/rich-text/syntaxes/mdx/import';
 import { allCloudStorageServices } from '$lib/services/integrations/media-libraries/cloud';
 import { createMockEntry, createMockImageFile, initTestConfig, setEntries } from '$lib/test/config';
 import { createMockDraft } from '$lib/test/draft';
@@ -17,7 +17,7 @@ import { getShownToastText, waitForToastsToHide } from '$lib/test/toast';
 import RichTextEditor from './rich-text-editor.svelte';
 
 vi.mock('$lib/services/contents/fields/file/process', { spy: true });
-vi.mock('$lib/services/contents/fields/rich-text/components/jsx-import', { spy: true });
+vi.mock('$lib/services/contents/fields/rich-text/syntaxes/mdx/import', { spy: true });
 vi.mock('$lib/services/contents/editor/pending', () => ({
   trackPendingFieldUpdate: vi.fn(),
   awaitPendingFieldUpdates: vi.fn(),

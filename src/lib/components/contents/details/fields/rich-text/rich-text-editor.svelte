@@ -30,7 +30,6 @@
     NODE_NAME_MAP,
   } from '$lib/services/contents/fields/rich-text';
   import { isImageComponentId } from '$lib/services/contents/fields/rich-text/components/image';
-  import { importComponent } from '$lib/services/contents/fields/rich-text/components/jsx-import';
   import { createImageInsertion } from '$lib/services/contents/fields/rich-text/image-insertion.svelte';
   import { getImageSrcFieldConfig } from '$lib/services/contents/fields/rich-text/image-uploads';
   import {
@@ -46,6 +45,7 @@
     resolveAllowNestedComponents,
   } from '$lib/services/contents/fields/rich-text/options';
   import { getFieldSyntax, isMdxSyntax } from '$lib/services/contents/fields/rich-text/syntax';
+  import { importComponent } from '$lib/services/contents/fields/rich-text/syntaxes/mdx/import';
   import { getCanonicalLocale, getDirection } from '$lib/services/contents/i18n';
   import { getAcceptedFileTypes } from '$lib/services/integrations/media-libraries/default';
   import { syncValues, watch } from '$lib/services/utils/state.svelte';

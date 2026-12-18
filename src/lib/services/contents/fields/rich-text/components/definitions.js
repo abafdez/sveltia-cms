@@ -8,9 +8,9 @@ import {
   resolveInlinePatternComponent,
 } from '$lib/services/contents/fields/rich-text/components/inline-pattern';
 import {
-  isJsxComponent,
-  resolveJsxComponent,
-} from '$lib/services/contents/fields/rich-text/components/jsx';
+  isTagComponent,
+  resolveTagComponent,
+} from '$lib/services/contents/fields/rich-text/components/tag-components';
 
 /**
  * @import { ResolvedEditorComponentDefinition } from '$lib/types/private';
@@ -53,8 +53,8 @@ const resolveCustomComponent = (definition) => {
     return resolveInlinePatternComponent(definition);
   }
 
-  return isJsxComponent(definition)
-    ? resolveJsxComponent(definition)
+  return isTagComponent(definition)
+    ? resolveTagComponent(definition)
     : /** @type {ResolvedEditorComponentDefinition} */ (definition);
 };
 
@@ -64,7 +64,7 @@ const resolveCustomComponent = (definition) => {
  * registered with the API or the prefixed ID of its definition. See {@link getCustomComponentName}.
  * @returns {ResolvedEditorComponentDefinition | undefined} Definition. A pattern-based inline
  * component is converted to the shape of a field-based one with `resolveInlinePatternComponent()`,
- * and one with the `jsx` option with `resolveJsxComponent()`.
+ * and one with the `jsx` option with `resolveTagComponent()`.
  */
 export const getComponentDef = (name) => {
   const customComponentName = getCustomComponentName(name);

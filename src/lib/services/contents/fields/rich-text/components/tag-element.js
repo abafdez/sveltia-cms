@@ -8,15 +8,15 @@ import equal from 'fast-deep-equal';
 
 import { convertImageValues } from '$lib/services/contents/fields/image/convert';
 import {
+  escapeText,
+  unescapeText,
+} from '$lib/services/contents/fields/rich-text/components/jsx-text';
+import {
   canHoldValue,
   readAttributes,
   readSyntax,
   writeAttribute,
-} from '$lib/services/contents/fields/rich-text/components/jsx-attributes';
-import {
-  escapeText,
-  unescapeText,
-} from '$lib/services/contents/fields/rich-text/components/jsx-text';
+} from '$lib/services/contents/fields/rich-text/components/tag-attributes';
 
 /**
  * @import { SyntaxToken } from '$lib/types/private';
@@ -25,12 +25,12 @@ import {
 
 /**
  * Component as it’s needed to read and write an element.
- * @typedef {Pick<JsxEditorComponentDefinition, 'jsx' | 'fields'>} JsxComponent
+ * @typedef {Pick<JsxEditorComponentDefinition, 'jsx' | 'fields'>} TagComponent
  */
 
 /**
  * Parts of an element.
- * @typedef {object} JsxElement
+ * @typedef {object} TagElement
  * @property {Record<string, any>} attributes Attribute values.
  * @property {string | undefined} children Content between the tags, or `undefined` if the element
  * is self-closing.
@@ -94,8 +94,8 @@ export const readContent = (content) => {
 /**
  * Read an element.
  * @param {string} source Source of the element.
- * @param {JsxComponent} component Component.
- * @returns {JsxElement | undefined} Element, or `undefined` if it can’t be edited with the fields
+ * @param {TagComponent} component Component.
+ * @returns {TagElement | undefined} Element, or `undefined` if it can’t be edited with the fields
  * of the component without losing anything.
  */
 const readElement = (source, { jsx: { name, inline }, fields }) => {
@@ -150,10 +150,10 @@ const hasPlainTextChildren = (fields) =>
 /**
  * Write an element with the given field values.
  * @param {Record<string, any>} props Field values.
- * @param {JsxComponent} component Component.
+ * @param {TagComponent} component Component.
  * @returns {string} Source.
  */
-export const toJsxElement = (props, { jsx: { name, inline }, fields }) => {
+export const toTagElement = (props, { jsx: { name, inline }, fields }) => {
   const attributes = fields
     .filter((field) => field.name !== CHILDREN_FIELD_NAME)
     .map((field) => writeAttribute(field, props[field.name]))
@@ -183,11 +183,11 @@ export const toJsxElement = (props, { jsx: { name, inline }, fields }) => {
  * Get the field values from an element. An element that wouldn’t be written back with the same
  * attributes and content isn’t an instance of the component, so it’s left as code.
  * @param {string} source Source of the element.
- * @param {JsxComponent} component Component.
+ * @param {TagComponent} component Component.
  * @returns {Record<string, any> | undefined} Values, or `undefined` if the element can’t be edited
  * with the fields.
  */
-export const fromJsxElement = (source, component) => {
+export const fromTagElement = (source, component) => {
   const { fields } = component;
   const element = readElement(source, component);
 
@@ -214,7 +214,7 @@ export const fromJsxElement = (source, component) => {
       : {}),
   };
 
-  const newElement = readElement(toJsxElement(props, component), component);
+  const newElement = readElement(toTagElement(props, component), component);
 
   return equal(newElement?.attributes, attributes) &&
     (newElement?.children ?? '') === (children ?? '')

@@ -6,7 +6,7 @@ import { fromJS, isList } from 'immutable';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 
 import { getImageComponentDefs } from '$lib/services/contents/fields/rich-text/components/image';
-import { resolveJsxComponent } from '$lib/services/contents/fields/rich-text/components/jsx';
+import { resolveTagComponent } from '$lib/services/contents/fields/rich-text/components/tag-components';
 import { IMAGE_OR_LINKED_IMAGE_REGEX } from '$lib/services/contents/fields/rich-text/constants';
 import { expectLinearTime } from '$lib/test/complexity';
 
@@ -728,7 +728,7 @@ describe('buildMarkdownWithPreviews', () => {
 
   describe('with components written as JSX elements', () => {
     const defs = /** @type {any[]} */ ([
-      resolveJsxComponent(
+      resolveTagComponent(
         /** @type {any} */ ({
           id: 'card',
           jsx: { name: 'Card' },
@@ -741,7 +741,7 @@ describe('buildMarkdownWithPreviews', () => {
           toPreview: ({ title, children = '' }) => `<b>${title}</b>\n\n${children}`,
         }),
       ),
-      resolveJsxComponent(
+      resolveTagComponent(
         /** @type {any} */ ({ id: 'note', jsx: { name: 'Note' }, fields: [{ name: 'a' }] }),
       ),
     ]);

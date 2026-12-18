@@ -6,8 +6,8 @@
 import { isObject } from '@sveltia/utils/object';
 
 import { assertDefinition, assertValid } from '$lib/services/api/validate';
-import { isJsxComponent } from '$lib/services/contents/fields/rich-text/components/jsx';
-import { CHILDREN_FIELD_NAME } from '$lib/services/contents/fields/rich-text/components/jsx-element';
+import { isTagComponent } from '$lib/services/contents/fields/rich-text/components/tag-components';
+import { CHILDREN_FIELD_NAME } from '$lib/services/contents/fields/rich-text/components/tag-element';
 import { isNonEmptyString } from '$lib/services/utils/string';
 
 /**
@@ -86,7 +86,7 @@ const validateJsxFields = (definition) => {
  * Validate the `jsx` option and the fields of a component written as a JSX element.
  * @param {JsxEditorComponentDefinition} definition Component definition.
  */
-export const validateJsxDefinition = (definition) => {
+export const validateTagDefinition = (definition) => {
   validateJsxOptions(definition);
   validateJsxFields(definition);
 };
@@ -99,7 +99,7 @@ export const validateJsxDefinition = (definition) => {
  */
 export const limitInlineContent = (definition) => {
   const childrenField =
-    isJsxComponent(definition) && definition.jsx.inline ? getChildrenField(definition) : undefined;
+    isTagComponent(definition) && definition.jsx.inline ? getChildrenField(definition) : undefined;
 
   if (childrenField?.widget === 'richtext' || childrenField?.widget === 'markdown') {
     childrenField.multiline = false;

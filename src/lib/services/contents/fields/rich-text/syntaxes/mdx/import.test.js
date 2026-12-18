@@ -13,7 +13,7 @@ import { afterEach, describe, expect, it, vi } from 'vitest';
 
 import { setEntryDraftRoot } from '$lib/services/contents/draft/state.svelte';
 
-import { addImportStatement, importComponent } from './jsx-import.js';
+import { addImportStatement, importComponent } from './import.js';
 
 /**
  * Stand-in for the node of Sveltia UI that holds a piece of syntax.

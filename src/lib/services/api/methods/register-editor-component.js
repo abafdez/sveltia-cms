@@ -7,11 +7,11 @@ import { expandEditorComponentImageFields } from '$lib/services/config/image-fie
 import { expandSeoFieldList } from '$lib/services/config/seo-fields';
 import { normalizeEditorComponentTemplates } from '$lib/services/config/templates';
 import { isInlinePatternComponent } from '$lib/services/contents/fields/rich-text/components/inline-pattern';
-import { isJsxComponent } from '$lib/services/contents/fields/rich-text/components/jsx';
+import { isTagComponent } from '$lib/services/contents/fields/rich-text/components/tag-components';
 import {
   limitInlineContent,
-  validateJsxDefinition,
-} from '$lib/services/contents/fields/rich-text/components/jsx-definition';
+  validateTagDefinition,
+} from '$lib/services/contents/fields/rich-text/components/tag-definition';
 import {
   getSelectorTagNames,
   isValidSelector,
@@ -70,8 +70,8 @@ const validateBlockDefinition = (definition) => {
   assertOptionalFunction(definition.onInsert, 'onInsert');
   assertDefinition(Array.isArray(definition.fields), 'fields', 'an array');
 
-  if (isJsxComponent(definition)) {
-    validateJsxDefinition(definition);
+  if (isTagComponent(definition)) {
+    validateTagDefinition(definition);
   } else {
     assertDefinition(typeof definition.toBlock === 'function', 'toBlock', 'a function');
   }
@@ -130,7 +130,7 @@ const registerEditorComponent = (definition) => {
     'a non-empty string',
   );
 
-  if (!isJsxComponent(definition)) {
+  if (!isTagComponent(definition)) {
     assertDefinition(definition.pattern instanceof RegExp, 'pattern', 'a RegExp');
   }
 

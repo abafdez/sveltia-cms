@@ -2,8 +2,8 @@ import { $getSelection as getSelection } from 'lexical';
 
 import { createCustomNodeClass } from '$lib/components/contents/details/fields/rich-text/custom-node';
 import { isImageComponentId } from '$lib/services/contents/fields/rich-text/components/image';
-import { convertImageToMdx } from '$lib/services/contents/fields/rich-text/components/image-mdx';
 import { createTransformer } from '$lib/services/contents/fields/rich-text/components/transformers';
+import { convertImageToMdx } from '$lib/services/contents/fields/rich-text/syntaxes/mdx/image';
 import { getOrCreate } from '$lib/services/utils/cache';
 
 /**

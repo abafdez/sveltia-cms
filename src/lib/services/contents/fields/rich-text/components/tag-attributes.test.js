@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 
-import { canHoldValue, readAttributes, readSyntax, writeAttribute } from './jsx-attributes.js';
+import { canHoldValue, readAttributes, readSyntax, writeAttribute } from './tag-attributes.js';
 
 describe('readSyntax()', () => {
   it('gets the syntax at the start of the text', () => {

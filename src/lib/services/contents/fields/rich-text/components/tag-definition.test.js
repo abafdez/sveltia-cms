@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 
-import { limitInlineContent, validateJsxDefinition } from './jsx-definition.js';
+import { limitInlineContent, validateTagDefinition } from './tag-definition.js';
 
 /**
  * Create a definition.
@@ -11,10 +11,10 @@ import { limitInlineContent, validateJsxDefinition } from './jsx-definition.js';
  */
 const create = (jsx, fields = [], options = {}) => ({ id: 'a', jsx, fields, ...options });
 
-describe('validateJsxDefinition()', () => {
+describe('validateTagDefinition()', () => {
   it('accepts a valid definition', () => {
     expect(() =>
-      validateJsxDefinition(
+      validateTagDefinition(
         create({ name: 'A.B', import: "import { A } from 'a'", inline: true }, [
           { name: 'data-c' },
           { name: 'children', widget: 'text' },
@@ -32,7 +32,7 @@ describe('validateJsxDefinition()', () => {
     ['attribute name', create({ name: 'A' }, [{ name: 'b c' }])],
     ['children', create({ name: 'A' }, [{ name: 'children', widget: 'number' }])],
   ])('rejects an invalid option: %s', (message, definition) => {
-    expect(() => validateJsxDefinition(definition)).toThrow(message);
+    expect(() => validateTagDefinition(definition)).toThrow(message);
   });
 });
 

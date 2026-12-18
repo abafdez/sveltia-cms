@@ -1,7 +1,7 @@
 import { findSyntaxTokens } from '@sveltia/ui';
 import { describe, expect, it, vi } from 'vitest';
 
-import { findJsxMatches, isJsxComponent, resolveJsxComponent } from './jsx.js';
+import { findTagMatches, isTagComponent, resolveTagComponent } from './tag-components.js';
 
 vi.mock('@sveltia/ui', async (importOriginal) => {
   const module = /** @type {Record<string, any>} */ (await importOriginal());
@@ -26,16 +26,16 @@ const BADGE = {
 /** @type {any} */
 const TWEET = { id: 'tweet', jsx: { name: 'Tweet' }, fields: [{ name: 'id' }] };
 
-describe('isJsxComponent()', () => {
+describe('isTagComponent()', () => {
   it('checks the option', () => {
-    expect(isJsxComponent(TWEET)).toBe(true);
-    expect(isJsxComponent({})).toBe(false);
-    expect(isJsxComponent({ jsx: undefined })).toBe(false);
-    expect(isJsxComponent(undefined)).toBe(false);
+    expect(isTagComponent(TWEET)).toBe(true);
+    expect(isTagComponent({})).toBe(false);
+    expect(isTagComponent({ jsx: undefined })).toBe(false);
+    expect(isTagComponent(undefined)).toBe(false);
   });
 });
 
-describe('findJsxMatches()', () => {
+describe('findTagMatches()', () => {
   /**
    * Find the instances.
    * @param {string} text Text.
@@ -43,7 +43,7 @@ describe('findJsxMatches()', () => {
    * @returns {[number, string][]} Index and source of each.
    */
   const find = (text, component) =>
-    findJsxMatches(text, component).map(({ index, 0: source }) => [index, source]);
+    findTagMatches(text, component).map(({ index, 0: source }) => [index, source]);
 
   it('finds the outermost elements, which can contain themselves', () => {
     const inner = '<Card title="b">\n\n<Card />\n\n</Card>';
@@ -72,9 +72,9 @@ describe('findJsxMatches()', () => {
   });
 });
 
-describe('resolveJsxComponent()', () => {
+describe('resolveTagComponent()', () => {
   it('adds a pattern that matches a block at the start of the text', () => {
-    const { pattern, fromBlock, toBlock, jsx } = /** @type {any} */ (resolveJsxComponent(CARD));
+    const { pattern, fromBlock, toBlock, jsx } = /** @type {any} */ (resolveTagComponent(CARD));
     const match = '<Card title="a" />\n\n<Card />'.match(pattern);
 
     expect(pattern.multiline).toBe(true);
@@ -87,7 +87,7 @@ describe('resolveJsxComponent()', () => {
   });
 
   it('finds the end of a long element, and not in another paragraph', () => {
-    const { pattern } = resolveJsxComponent(CARD);
+    const { pattern } = resolveTagComponent(CARD);
     const code = `\`\`\`\n\n${'</Card>\n\n'.repeat(300)}\`\`\``;
     const source = `<Card>\n\n${code}\n\n{\`\n\n</Card>\n\n\`}\n\n</Card>`;
 
@@ -99,7 +99,7 @@ describe('resolveJsxComponent()', () => {
   });
 
   it('only reads the document up to the end of the element', () => {
-    const { pattern } = resolveJsxComponent(CARD);
+    const { pattern } = resolveTagComponent(CARD);
     const source = '<Card>\n\ntext\n\n</Card>';
 
     vi.mocked(findSyntaxTokens).mockClear();
@@ -111,7 +111,7 @@ describe('resolveJsxComponent()', () => {
   });
 
   it('adds a pattern that finds an inline element', () => {
-    const { pattern } = resolveJsxComponent(BADGE);
+    const { pattern } = resolveTagComponent(BADGE);
 
     expect(pattern.multiline).toBe(false);
     expect('a <Badge>b</Badge>'.match(pattern)?.index).toBe(2);

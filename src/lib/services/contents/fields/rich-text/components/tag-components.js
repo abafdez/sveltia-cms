@@ -6,13 +6,13 @@
 import { findSyntaxTokens, mdxSyntax } from '@sveltia/ui';
 
 import {
-  fromJsxElement,
-  toJsxElement,
-} from '$lib/services/contents/fields/rich-text/components/jsx-element';
+  fromTagElement,
+  toTagElement,
+} from '$lib/services/contents/fields/rich-text/components/tag-element';
 import { createMatcher } from '$lib/services/utils/regex';
 
 /**
- * @import { JsxComponent } from '$lib/services/contents/fields/rich-text/components/jsx-element';
+ * @import { TagComponent } from '$lib/services/contents/fields/rich-text/components/tag-element';
  * @import { SyntaxToken, ResolvedEditorComponentDefinition } from '$lib/types/private';
  * @import {
  * CustomEditorComponentDefinition,
@@ -26,7 +26,7 @@ import { createMatcher } from '$lib/services/utils/regex';
  * to the `CMS.registerEditorComponent()` API.
  * @returns {definition is JsxEditorComponentDefinition} Result.
  */
-export const isJsxComponent = (definition) =>
+export const isTagComponent = (definition) =>
   !!definition && 'jsx' in definition && definition.jsx !== undefined;
 
 /**
@@ -63,7 +63,7 @@ const findElementEnd = (tags, index) => {
 /**
  * Match the component at the given position.
  * @param {string} text Text.
- * @param {JsxComponent} component Component.
+ * @param {TagComponent} component Component.
  * @param {number} start Index of the element.
  * @param {number} end Index right after the element.
  * @returns {RegExpExecArray | undefined} Match like that of a regular expression that captures the
@@ -77,7 +77,7 @@ const matchElement = (text, component, start, end) => {
     ? !source.includes('\n')
     : (start === 0 || text[start - 1] === '\n') && /^[ \t]*(?:\n|$)/.test(text.slice(end));
 
-  return isInPlace && fromJsxElement(source, component)
+  return isInPlace && fromTagElement(source, component)
     ? /** @type {RegExpExecArray} */ (
         Object.assign([source, source], { index: start, input: text, groups: undefined })
       )
@@ -88,10 +88,10 @@ const matchElement = (text, component, start, end) => {
  * Find the instances of a component in the given text. An instance within another one is part of
  * it.
  * @param {string} text Text.
- * @param {JsxComponent} component Component.
+ * @param {TagComponent} component Component.
  * @returns {RegExpExecArray[]} Matches in the order they appear.
  */
-export const findJsxMatches = (text, component) => {
+export const findTagMatches = (text, component) => {
   const { name } = component.jsx;
 
   if (!text.includes(`<${name}`)) {
@@ -121,7 +121,7 @@ export const findJsxMatches = (text, component) => {
  * document on every line, so read only as many paragraphs as it takes to find the end of the
  * element. The text is never cut within a paragraph, where that could change what the syntax means.
  * @param {string} text Text.
- * @param {JsxComponent} component Component.
+ * @param {TagComponent} component Component.
  * @returns {RegExpExecArray | undefined} Match.
  */
 const matchAtStart = (text, component) => {
@@ -151,14 +151,14 @@ const matchAtStart = (text, component) => {
 /**
  * Create a regular expression that matches an element. One for a block has the `m` flag, which
  * tells it from an inline component, and only matches at the start of the text.
- * @param {JsxComponent} component Component.
+ * @param {TagComponent} component Component.
  * @returns {RegExp} Regular expression.
  */
 const createJsxPattern = (component) => {
   const { inline } = component.jsx;
 
   return createMatcher(new RegExp('(?!)', inline ? '' : 'm'), (text) =>
-    inline ? findJsxMatches(text, component)[0] : matchAtStart(text, component),
+    inline ? findTagMatches(text, component)[0] : matchAtStart(text, component),
   );
 };
 
@@ -169,7 +169,7 @@ const createJsxPattern = (component) => {
  * `CMS.registerEditorComponent()` API.
  * @returns {ResolvedEditorComponentDefinition} Resolved definition.
  */
-export const resolveJsxComponent = (definition) => ({
+export const resolveTagComponent = (definition) => ({
   ...definition,
   pattern: createJsxPattern(definition),
   /**
@@ -179,11 +179,11 @@ export const resolveJsxComponent = (definition) => ({
    * @returns {Record<string, any>} Values.
    */
   fromBlock: ([, source]) =>
-    /** @type {Record<string, any>} */ (fromJsxElement(source, definition)),
+    /** @type {Record<string, any>} */ (fromTagElement(source, definition)),
   /**
    * Write the element.
    * @param {Record<string, any>} props Field values.
    * @returns {string} Source.
    */
-  toBlock: (props) => toJsxElement(props, definition),
+  toBlock: (props) => toTagElement(props, definition),
 });

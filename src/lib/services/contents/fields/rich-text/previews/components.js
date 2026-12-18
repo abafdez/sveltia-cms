@@ -2,20 +2,19 @@ import { getImmutable, immutableLoaded } from '$lib/services/api/immutable';
 import { isImageComponentId } from '$lib/services/contents/fields/rich-text/components/image';
 import { findInlineMatches } from '$lib/services/contents/fields/rich-text/components/inline-pattern';
 import {
-  findJsxMatches,
-  isJsxComponent,
-} from '$lib/services/contents/fields/rich-text/components/jsx';
-import {
   getPropsFromElement,
   getPropsFromMatch,
 } from '$lib/services/contents/fields/rich-text/components/props';
+import {
+  findTagMatches,
+  isTagComponent,
+} from '$lib/services/contents/fields/rich-text/components/tag-components';
 import { supportsHTML } from '$lib/services/contents/fields/rich-text/components/utils';
 import {
   getImageTitle,
   IMAGE_OR_LINKED_IMAGE_REGEX,
 } from '$lib/services/contents/fields/rich-text/constants';
 import { convertSyntaxToMarkdown } from '$lib/services/contents/fields/rich-text/previews/custom-syntax';
-import { convertMdxToMarkdown } from '$lib/services/contents/fields/rich-text/previews/mdx';
 import {
   getCodeRanges,
   isWithinHTMLBlock,
@@ -23,6 +22,7 @@ import {
   startsHTMLBlock,
 } from '$lib/services/contents/fields/rich-text/previews/syntax';
 import { isMdxSyntax } from '$lib/services/contents/fields/rich-text/syntax';
+import { convertMdxToMarkdown } from '$lib/services/contents/fields/rich-text/syntaxes/mdx/preview';
 import { getOrCreate } from '$lib/services/utils/cache';
 import { getRegex } from '$lib/services/utils/regex';
 
@@ -247,8 +247,8 @@ const isMatchWithinPreviewValues = ({ match, index, end }, regions) =>
  * @returns {Iterable<RegExpExecArray>} Matches.
  */
 const findMatches = (string, def) => {
-  if (isJsxComponent(def)) {
-    return findJsxMatches(string, def);
+  if (isTagComponent(def)) {
+    return findTagMatches(string, def);
   }
 
   return def.inlinePattern
@@ -279,7 +279,7 @@ const findOutermostMatches = (string, componentDefs, regions) => {
   componentDefs.forEach((def, order) => {
     // Without a preview of its own, a JSX element is shown like any other MDX syntax, along with
     // its content, rather than not at all
-    if (isJsxComponent(def) && !def.toPreview) {
+    if (isTagComponent(def) && !def.toPreview) {
       return;
     }
 
