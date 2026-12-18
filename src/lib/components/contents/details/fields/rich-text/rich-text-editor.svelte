@@ -12,7 +12,7 @@
   import SelectAssetsDialog from '$lib/components/assets/browser/select-assets-dialog.svelte';
   import SelectionFeedbackDialogs from '$lib/components/contents/details/fields/file/selection-feedback-dialogs.svelte';
   import { EditorComponent } from '$lib/components/contents/details/fields/rich-text/custom-node-features';
-  import MdxWarning from '$lib/components/contents/details/fields/rich-text/mdx-warning.svelte';
+  import SyntaxWarning from '$lib/components/contents/details/fields/rich-text/syntax-warning.svelte';
   import { cmsConfig } from '$lib/services/config';
   import { getEntryDraftContext } from '$lib/services/contents/draft/state.svelte';
   import { getFieldValueMapSnapshot } from '$lib/services/contents/draft/value-map.svelte';
@@ -37,7 +37,6 @@
     getLinkSuggestions,
     hasLinkablePages,
   } from '$lib/services/contents/fields/rich-text/link-suggestions';
-  import { isMdxField } from '$lib/services/contents/fields/rich-text/mdx';
   import {
     getAvailableComponentDefs,
     getEditorComponentNames,
@@ -46,6 +45,7 @@
     getToolbarButtons,
     resolveAllowNestedComponents,
   } from '$lib/services/contents/fields/rich-text/options';
+  import { isMdxField } from '$lib/services/contents/fields/rich-text/syntax';
   import { getCanonicalLocale, getDirection } from '$lib/services/contents/i18n';
   import { getAcceptedFileTypes } from '$lib/services/integrations/media-libraries/default';
   import { syncValues, watch } from '$lib/services/utils/state.svelte';
@@ -337,7 +337,7 @@
 </div>
 
 {#if isMdx && !readonly}
-  <MdxWarning value={inputValue} />
+  <SyntaxWarning value={inputValue} />
 {/if}
 
 {#if srcFieldConfig}

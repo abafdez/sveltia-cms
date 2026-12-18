@@ -2,7 +2,7 @@ import { beforeEach, describe, expect, it } from 'vitest';
 
 import { cmsConfig } from '$lib/services/config';
 
-import { isMdxField } from './mdx.js';
+import { isMdxField } from './syntax.js';
 
 /**
  * Create an entry draft for a file with the given configuration.
