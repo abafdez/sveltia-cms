@@ -64,4 +64,23 @@ describe('SyntaxWarning', () => {
     props.value = 'a\n\n{% note %}\n\nb\n\n{% endnote %}';
     await expect.element(page.getByRole('alert')).not.toBeInTheDocument();
   });
+
+  test('tells the tag in the form it was written in, with the variant of its token', async () => {
+    /** @type {import('@sveltia/ui').TextEditorSyntax} */
+    const variants = {
+      ...liquid,
+      readToken: (text, index, context) => {
+        const token = liquid.readToken(text, index, context);
+
+        return token && { ...token, variant: '%' };
+      },
+      formatTag: (name, kind, variant) =>
+        `{${variant} ${kind === 'close' ? '/' : ''}${name} ${variant}}`,
+    };
+
+    await render(SyntaxWarning, { value: 'a\n\n{% note %}\n\nb', syntax: variants });
+    await expect
+      .element(page.getByRole('alert'))
+      .toMatchTextContent(/{% note %}.* tag on line.* 3/);
+  });
 });
