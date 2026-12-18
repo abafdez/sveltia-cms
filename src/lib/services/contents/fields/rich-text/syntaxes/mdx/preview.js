@@ -1,4 +1,4 @@
-import { findSyntaxTokens, getLineIndents, mdxSyntax } from '@sveltia/ui';
+import { findSyntaxTokens, getLineIndents, mdxSyntax, parseLiteral } from '@sveltia/ui';
 
 import { VOID_ELEMENTS } from '$lib/services/contents/fields/rich-text/previews/blocks';
 import {
@@ -6,7 +6,6 @@ import {
   escapeText,
   toInlineCode,
 } from '$lib/services/contents/fields/rich-text/previews/custom-syntax';
-import { parseLiteral } from '$lib/services/contents/fields/rich-text/syntaxes/mdx/literals';
 
 /**
  * @import { TextRange } from '$lib/services/contents/fields/rich-text/previews/syntax';
