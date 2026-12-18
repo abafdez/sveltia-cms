@@ -77,7 +77,7 @@ const matchElement = (text, component, start, end) => {
     ? !source.includes('\n')
     : (start === 0 || text[start - 1] === '\n') && /^[ \t]*(?:\n|$)/.test(text.slice(end));
 
-  return isInPlace && fromTagElement(source, component)
+  return isInPlace && fromTagElement(source, component, mdxSyntax)
     ? /** @type {RegExpExecArray} */ (
         Object.assign([source, source], { index: start, input: text, groups: undefined })
       )
@@ -179,11 +179,11 @@ export const resolveTagComponent = (definition) => ({
    * @returns {Record<string, any>} Values.
    */
   fromBlock: ([, source]) =>
-    /** @type {Record<string, any>} */ (fromTagElement(source, definition)),
+    /** @type {Record<string, any>} */ (fromTagElement(source, definition, mdxSyntax)),
   /**
    * Write the element.
    * @param {Record<string, any>} props Field values.
    * @returns {string} Source.
    */
-  toBlock: (props) => toTagElement(props, definition),
+  toBlock: (props) => toTagElement(props, definition, mdxSyntax),
 });

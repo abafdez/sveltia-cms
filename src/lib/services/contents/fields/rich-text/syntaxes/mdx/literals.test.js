@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 
-import { parseLiteral, stringifyLiteral } from './jsx-literals.js';
+import { parseLiteral } from './literals.js';
 
 describe('parseLiteral()', () => {
   it.each([
@@ -47,13 +47,5 @@ describe('parseLiteral()', () => {
     ']',
   ])('leaves %s alone', (source) => {
     expect(parseLiteral(source)).toBeUndefined();
-  });
-});
-
-describe('stringifyLiteral()', () => {
-  it('writes a value on a single line', () => {
-    expect(
-      stringifyLiteral({ a: ['b"', 1, undefined], 'c-d': { e: true }, f: {}, g: undefined }),
-    ).toBe('{ a: ["b\\"", 1, null], "c-d": { e: true }, f: {} }');
   });
 });

@@ -1,3 +1,4 @@
+import { mdxSyntax } from '@sveltia/ui';
 import { describe, expect, it } from 'vitest';
 
 import { fromTagElement, readContent, toTagElement } from './tag-element.js';
@@ -71,8 +72,8 @@ describe('fromTagElement() and toTagElement()', () => {
     ['<Card photos={[{ image: { src: "a" } }]} />', { photos: [{ image: { src: 'a' } }] }],
     ['<Card>\n\na {b}\n\n- c\n\n</Card>', { children: 'a {b}\n\n- c' }],
   ])('reads and writes %s', (source, props) => {
-    expect(fromTagElement(source, CARD)).toEqual(props);
-    expect(toTagElement(props, CARD)).toBe(source);
+    expect(fromTagElement(source, CARD, mdxSyntax)).toEqual(props);
+    expect(toTagElement(props, CARD, mdxSyntax)).toBe(source);
   });
 
   it.each([
@@ -98,8 +99,8 @@ describe('fromTagElement() and toTagElement()', () => {
     ['<Card>\n\n</Card>', {}, '<Card />'],
     ['<Card size={5} title="a" />', { size: 5, title: 'a' }, '<Card title="a" size={5} />'],
   ])('writes %j in its own style', (source, props, output) => {
-    expect(fromTagElement(source, CARD)).toEqual(props);
-    expect(toTagElement(props, CARD)).toBe(output);
+    expect(fromTagElement(source, CARD, mdxSyntax)).toEqual(props);
+    expect(toTagElement(props, CARD, mdxSyntax)).toBe(output);
   });
 
   it.each([
@@ -135,21 +136,21 @@ describe('fromTagElement() and toTagElement()', () => {
     '<Card>a</Card>',
     '<Card>\na</Card>',
   ])('leaves %j alone, which would be changed otherwise', (source) => {
-    expect(fromTagElement(source, CARD)).toBeUndefined();
+    expect(fromTagElement(source, CARD, mdxSyntax)).toBeUndefined();
   });
 
   it('only reads content if there is a field for it', () => {
-    expect(fromTagElement('<Tweet id="1">\na\n</Tweet>', TWEET)).toBeUndefined();
-    expect(toTagElement({ id: '1', children: 'a' }, TWEET)).toBe('<Tweet id="1" />');
+    expect(fromTagElement('<Tweet id="1">\na\n</Tweet>', TWEET, mdxSyntax)).toBeUndefined();
+    expect(toTagElement({ id: '1', children: 'a' }, TWEET, mdxSyntax)).toBe('<Tweet id="1" />');
   });
 
   it('escapes the content of a plain text field', () => {
     const source = '<Badge color="red">a \\{b\\} \\<c \\\\ *d*</Badge>';
     const props = { color: 'red', children: 'a {b} <c \\ *d*' };
 
-    expect(fromTagElement(source, BADGE)).toEqual(props);
-    expect(toTagElement(props, BADGE)).toBe(source);
-    expect(toTagElement({ children: 'a\n b' }, BADGE)).toBe('<Badge>a b</Badge>');
+    expect(fromTagElement(source, BADGE, mdxSyntax)).toEqual(props);
+    expect(toTagElement(props, BADGE, mdxSyntax)).toBe(source);
+    expect(toTagElement({ children: 'a\n b' }, BADGE, mdxSyntax)).toBe('<Badge>a b</Badge>');
   });
 });
 
@@ -170,10 +171,10 @@ describe('readContent()', () => {
     ['\n| {a \\| b} |\n| --- |\n', '| {a \\| b} |\n| --- |'],
     ['\n> ```js\na\n```\n', '> ```js\na\n```'],
   ])('reads %j', (content, children) => {
-    expect(readContent(content)).toBe(children);
+    expect(readContent(content, mdxSyntax)).toBe(children);
   });
 
   it.each(['\n{a\n', '\n> {a\n+ b}\n', '\n  {`a\n    b`}\n'])('rejects %j', (content) => {
-    expect(readContent(content)).toBeUndefined();
+    expect(readContent(content, mdxSyntax)).toBeUndefined();
   });
 });

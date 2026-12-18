@@ -1,6 +1,7 @@
 /**
- * Reading and writing the JavaScript literals used as the attribute values of a JSX element, like
- * `{5}` or `{['a', 'b']}`. Any other expression is code, which the CMS never runs.
+ * Reading the JavaScript literals used as the attribute values of a JSX element, like `{5}` or
+ * `{['a', 'b']}`, which the preview of MDX shows. Any other expression is code, which the CMS never
+ * runs. The editor components read the attributes with the `tags` of the MDX syntax of Sveltia UI.
  */
 
 /**
@@ -152,28 +153,4 @@ export const parseLiteral = (source) => {
   const result = readValue(next());
 
   return result && !source.slice(index).trim() ? result : undefined;
-};
-
-/**
- * Write a value as a JavaScript literal on a single line.
- * @param {any} value String, number, boolean or `null`, or an array or object of these.
- * @returns {string} Source, e.g. `["a", "b"]`.
- */
-export const stringifyLiteral = (value) => {
-  if (Array.isArray(value)) {
-    return `[${value.map((item) => stringifyLiteral(item ?? null)).join(', ')}]`;
-  }
-
-  if (value && typeof value === 'object') {
-    const entries = Object.entries(value)
-      .filter(([, item]) => item !== undefined)
-      .map(
-        ([key, item]) =>
-          `${/^[A-Za-z_$][\w$]*$/.test(key) ? key : JSON.stringify(key)}: ${stringifyLiteral(item)}`,
-      );
-
-    return entries.length ? `{ ${entries.join(', ')} }` : '{}';
-  }
-
-  return JSON.stringify(value);
 };

@@ -1,34 +1,6 @@
 import { describe, expect, it } from 'vitest';
 
-import { canHoldValue, readAttributes, readSyntax, writeAttribute } from './tag-attributes.js';
-
-describe('readSyntax()', () => {
-  it('gets the syntax at the start of the text', () => {
-    expect(readSyntax('<A b={">"} /> c')).toBe('<A b={">"} />');
-    expect(readSyntax('{a} b')).toBe('{a}');
-    expect(readSyntax('a {b}')).toBeUndefined();
-    expect(readSyntax('')).toBeUndefined();
-  });
-});
-
-describe('readAttributes()', () => {
-  it('reads literal values', () => {
-    expect(readAttributes('<A.B c="d &amp; e" f={[1]} g h-i=\'j\'>', 'A.B')).toEqual({
-      c: 'd & e',
-      f: [1],
-      g: true,
-      'h-i': 'j',
-    });
-    expect(readAttributes('<A/>', 'A')).toEqual({});
-  });
-
-  it.each(['<A {...b} />', '<A b={c} />', '<A b b />', '<A b="&copy;" />', '<A /* b */ />'])(
-    'rejects %s',
-    (tag) => {
-      expect(readAttributes(tag, 'A')).toBeUndefined();
-    },
-  );
-});
+import { canHoldValue, getAttributeValue } from './tag-attributes.js';
 
 describe('canHoldValue()', () => {
   it.each(
@@ -52,24 +24,21 @@ describe('canHoldValue()', () => {
   });
 });
 
-describe('writeAttribute()', () => {
-  it('writes a value', () => {
+describe('getAttributeValue()', () => {
+  it('gets a value to write', () => {
     /** @type {any} */
     const field = { name: 'a' };
 
-    expect(writeAttribute(field, 'b "c" &amp; d')).toBe(' a="b &quot;c&quot; &amp;amp; d"');
-    expect(writeAttribute(field, 'b\nc')).toBe(' a={"b\\nc"}');
-    expect(writeAttribute(field, 0)).toBe(' a={0}');
-    expect(writeAttribute(field, true)).toBe(' a');
-    expect(writeAttribute(field, { b: [1] })).toBe(' a={{ b: [1] }}');
+    expect(getAttributeValue(field, 'b')).toBe('b');
+    expect(getAttributeValue(field, 0)).toBe(0);
+    expect(getAttributeValue(field, true)).toBe(true);
+    expect(getAttributeValue(field, { b: [1] })).toEqual({ b: [1] });
   });
 
   it('leaves out an empty value, and `false` unless it’s not the default', () => {
     ['', null, undefined, [], {}, false].forEach((value) => {
-      expect(writeAttribute({ name: 'a' }, value)).toBe('');
+      expect(getAttributeValue({ name: 'a' }, value)).toBeUndefined();
     });
-    expect(writeAttribute({ name: 'a', widget: 'boolean', default: true }, false)).toBe(
-      ' a={false}',
-    );
+    expect(getAttributeValue({ name: 'a', widget: 'boolean', default: true }, false)).toBe(false);
   });
 });

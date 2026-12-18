@@ -1,12 +1,12 @@
 import { findSyntaxTokens, getLineIndents, mdxSyntax } from '@sveltia/ui';
 
-import { parseLiteral } from '$lib/services/contents/fields/rich-text/components/jsx-literals';
 import { VOID_ELEMENTS } from '$lib/services/contents/fields/rich-text/previews/blocks';
 import {
   convertSyntaxToMarkdown,
   escapeText,
   toInlineCode,
 } from '$lib/services/contents/fields/rich-text/previews/custom-syntax';
+import { parseLiteral } from '$lib/services/contents/fields/rich-text/syntaxes/mdx/literals';
 
 /**
  * @import { TextRange } from '$lib/services/contents/fields/rich-text/previews/syntax';

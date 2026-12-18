@@ -1,24 +1,20 @@
 /**
- * Reading and writing a single JSX element as the field values of an editor component: each field
- * is an attribute, while the `children` field, if any, is the content between the tags.
+ * Reading and writing a single element, written as a tag of a syntax, as the field values of an
+ * editor component: each field is an attribute, while the `children` field, if any, is the content
+ * between the tags.
  */
 
-import { findSyntaxTokens, mdxSyntax } from '@sveltia/ui';
+import { findSyntaxTokens } from '@sveltia/ui';
 import equal from 'fast-deep-equal';
 
 import { convertImageValues } from '$lib/services/contents/fields/image/convert';
 import {
-  escapeText,
-  unescapeText,
-} from '$lib/services/contents/fields/rich-text/components/jsx-text';
-import {
   canHoldValue,
-  readAttributes,
-  readSyntax,
-  writeAttribute,
+  getAttributeValue,
 } from '$lib/services/contents/fields/rich-text/components/tag-attributes';
 
 /**
+ * @import { TextEditorSyntax } from '@sveltia/ui';
  * @import { SyntaxToken } from '$lib/types/private';
  * @import { Field, JsxEditorComponentDefinition } from '$lib/types/public';
  */
@@ -63,9 +59,9 @@ const dedent = (content) => {
 };
 
 /**
- * Check if any of the given MDX syntax has a string over lines.
+ * Check if any of the given syntax has a string over lines.
  * @param {string} content Content between the tags.
- * @param {SyntaxToken[]} tokens MDX syntax in the content.
+ * @param {SyntaxToken[]} tokens Syntax in the content.
  * @returns {boolean} Result.
  */
 const hasMultilineString = (content, tokens) =>
@@ -79,11 +75,12 @@ const hasMultilineString = (content, tokens) =>
  * Read the content between the tags of a block element. The content can’t be restored if removing
  * the indentation changes a string over lines, or if it has syntax that can’t be read.
  * @param {string} content Content.
+ * @param {TextEditorSyntax} syntax Syntax.
  * @returns {string | undefined} Markdown, or `undefined` if it’s not the same as the content.
  */
-export const readContent = (content) => {
+export const readContent = (content, syntax) => {
   const children = dedent(content);
-  const { tokens, errorIndex } = findSyntaxTokens(content, mdxSyntax);
+  const { tokens, errorIndex } = findSyntaxTokens(content, syntax);
 
   return errorIndex !== undefined ||
     (!content.includes(children) && hasMultilineString(content, tokens))
@@ -95,12 +92,13 @@ export const readContent = (content) => {
  * Read an element.
  * @param {string} source Source of the element.
  * @param {TagComponent} component Component.
+ * @param {TextEditorSyntax} syntax Syntax.
  * @returns {TagElement | undefined} Element, or `undefined` if it can’t be edited with the fields
  * of the component without losing anything.
  */
-const readElement = (source, { jsx: { name, inline }, fields }) => {
-  const tag = readSyntax(source);
-  const attributes = tag ? readAttributes(tag, name) : undefined;
+const readElement = (source, { jsx: { name, inline }, fields }, syntax) => {
+  const tag = syntax.tags?.read(source);
+  const attributes = tag?.name === name ? tag.attributes : undefined;
 
   if (
     !tag ||
@@ -113,11 +111,11 @@ const readElement = (source, { jsx: { name, inline }, fields }) => {
     return undefined;
   }
 
-  if (tag === source) {
+  if (tag.kind === 'self-closing') {
     return { attributes, children: undefined };
   }
 
-  const content = source.slice(tag.length, source.lastIndexOf('</'));
+  const content = tag.content ?? '';
 
   if (
     !fields.some((field) => field.name === CHILDREN_FIELD_NAME) ||
@@ -132,7 +130,7 @@ const readElement = (source, { jsx: { name, inline }, fields }) => {
     return { attributes, children: content };
   }
 
-  const children = readContent(content);
+  const children = readContent(content, syntax);
 
   return children === undefined ? undefined : { attributes, children };
 };
@@ -151,19 +149,23 @@ const hasPlainTextChildren = (fields) =>
  * Write an element with the given field values.
  * @param {Record<string, any>} props Field values.
  * @param {TagComponent} component Component.
+ * @param {TextEditorSyntax} syntax Syntax.
  * @returns {string} Source.
  */
-export const toTagElement = (props, { jsx: { name, inline }, fields }) => {
-  const attributes = fields
-    .filter((field) => field.name !== CHILDREN_FIELD_NAME)
-    .map((field) => writeAttribute(field, props[field.name]))
-    .join('');
+export const toTagElement = (props, { jsx: { name, inline }, fields }, syntax) => {
+  const { tags } = /** @type {Required<TextEditorSyntax>} */ (syntax);
+
+  const attributes = Object.fromEntries(
+    fields
+      .filter((field) => field.name !== CHILDREN_FIELD_NAME)
+      .map((field) => [field.name, getAttributeValue(field, props[field.name])]),
+  );
 
   const value = props[CHILDREN_FIELD_NAME];
   let text = typeof value === 'string' ? value.trim() : '';
 
   if (!text || !fields.some((field) => field.name === CHILDREN_FIELD_NAME)) {
-    return `<${name}${attributes} />`;
+    return tags.write({ name, attributes });
   }
 
   if (inline) {
@@ -171,12 +173,10 @@ export const toTagElement = (props, { jsx: { name, inline }, fields }) => {
   }
 
   if (hasPlainTextChildren(fields)) {
-    text = escapeText(text, { inline });
+    text = tags.escapeContent?.(text, { inline }) ?? text;
   }
 
-  return inline
-    ? `<${name}${attributes}>${text}</${name}>`
-    : `<${name}${attributes}>\n\n${text}\n\n</${name}>`;
+  return tags.write({ name, attributes, children: text, inline });
 };
 
 /**
@@ -184,12 +184,13 @@ export const toTagElement = (props, { jsx: { name, inline }, fields }) => {
  * attributes and content isn’t an instance of the component, so it’s left as code.
  * @param {string} source Source of the element.
  * @param {TagComponent} component Component.
+ * @param {TextEditorSyntax} syntax Syntax.
  * @returns {Record<string, any> | undefined} Values, or `undefined` if the element can’t be edited
  * with the fields.
  */
-export const fromTagElement = (source, component) => {
+export const fromTagElement = (source, component, syntax) => {
   const { fields } = component;
-  const element = readElement(source, component);
+  const element = readElement(source, component, syntax);
 
   if (!element) {
     return undefined;
@@ -210,11 +211,15 @@ export const fromTagElement = (source, component) => {
   const props = {
     ...attributes,
     ...(children
-      ? { children: hasPlainTextChildren(fields) ? unescapeText(children) : children }
+      ? {
+          children: hasPlainTextChildren(fields)
+            ? (syntax.tags?.unescapeContent?.(children) ?? children)
+            : children,
+        }
       : {}),
   };
 
-  const newElement = readElement(toTagElement(props, component), component);
+  const newElement = readElement(toTagElement(props, component, syntax), component, syntax);
 
   return equal(newElement?.attributes, attributes) &&
     (newElement?.children ?? '') === (children ?? '')
