@@ -3366,6 +3366,118 @@
  */
 
 /**
+ * Piece of a syntax in Markdown, read by the `readToken` function of an {@link EditorSyntax}.
+ * @typedef {object} EditorSyntaxToken
+ * @property {'statement' | 'expression' | 'comment' | 'tag'} type Type: a block of statements, like
+ * the `import` and `export` statements of MDX, an expression like `{a * b}`, a comment like
+ * `<!-- Note -->`, or a tag like `<Callout type="info">`.
+ * @property {number} start Start index.
+ * @property {number} end End index, which is exclusive.
+ * @property {string} [name] Name of a tag, which is empty for a fragment.
+ * @property {'open' | 'close' | 'self-closing'} [kind] Kind of a tag. An `open` tag without a
+ * `close` one is reported as a problem.
+ * @see https://sveltiacms.app/docs/api/editor-syntaxes
+ */
+
+/**
+ * Text node of the rich text editor, as given to the `escape` function of an {@link EditorSyntax}.
+ * It’s a Lexical `TextNode`, of which this is the part needed to escape its text.
+ * @typedef {object} EditorSyntaxTextNode
+ * @property {() => string} getTextContent Function to get the text of the node.
+ * @see https://sveltiacms.app/docs/api/editor-syntaxes
+ */
+
+/**
+ * Value of an attribute of a tag: what a literal of the syntax stands for, like `"a"`, `{1}`,
+ * `{true}` or `{["a"]}` in MDX.
+ * @typedef {string | number | boolean | null | EditorSyntaxValue[] |
+ * { [key: string]: EditorSyntaxValue }} EditorSyntaxValue
+ * @see https://sveltiacms.app/docs/api/editor-syntaxes
+ */
+
+/**
+ * Tag read from its source by the `tags.read` function of an {@link EditorSyntax}.
+ * @typedef {object} EditorSyntaxTag
+ * @property {string} name Name of the tag, which is empty for a fragment.
+ * @property {'open' | 'self-closing'} kind Kind: `self-closing` for a tag without content, like
+ * `<A />`, or `open` for a tag with a closing tag.
+ * @property {Record<string, EditorSyntaxValue>} attributes Values of the attributes, in the order
+ * they are written. An attribute without a name is named by its position, starting with `0`. An
+ * attribute without a value, like `b` in `<A b>`, is `true`.
+ * @property {string} [variant] Form of the tag, if the syntax has more than one for the same tag.
+ * @property {string} [content] Source between the opening tag and the closing tag, as written.
+ * Only for an `open` tag.
+ * @see https://sveltiacms.app/docs/api/editor-syntaxes
+ */
+
+/**
+ * Tag to be written as source by the `tags.write` function of an {@link EditorSyntax}.
+ * @typedef {object} EditorSyntaxTagParts
+ * @property {string} name Name of the tag.
+ * @property {Record<string, EditorSyntaxValue | undefined>} attributes Values of the attributes,
+ * written in this order. One that is `undefined` is left out. A numeric name, like `0`, is a
+ * position.
+ * @property {string} [children] Source to put between the opening and the closing tag. A tag
+ * without any is self-closing.
+ * @property {boolean} [inline] Whether the tag is within a paragraph, so the children are on the
+ * same line. Otherwise, the tags are on lines of their own.
+ * @property {string} [variant] Form of the tag. Default: the first form of the syntax.
+ * @see https://sveltiacms.app/docs/api/editor-syntaxes
+ */
+
+/**
+ * How a syntax reads and writes the tags that editor components can be written as.
+ * @typedef {object} EditorSyntaxTags
+ * @property {(source: string) => EditorSyntaxTag | undefined} read Function to read the source of
+ * an element: a self-closing tag, or an opening tag and its closing tag with the content between
+ * them. It returns `undefined` if the source is anything else, or has an attribute that can’t be
+ * read as a value, like a reference to a variable.
+ * @property {(parts: EditorSyntaxTagParts) => string} write Function to write an element.
+ * @property {(text: string, options: { inline: boolean }) => string} [escapeContent] Function to
+ * escape plain text to be put between the tags, so it isn’t read as syntax.
+ * @property {(text: string) => string} [unescapeContent] Function to restore the text escaped with
+ * `escapeContent`.
+ * @see https://sveltiacms.app/docs/api/editor-syntaxes
+ */
+
+/**
+ * Syntax of a template language, like MDX, that the rich text editor keeps intact, registered with
+ * `CMS.registerEditorSyntax()` and used with the `syntax` option of a RichText field. The syntax is
+ * shown as source in the rich text mode, where it can be removed but not edited, and is saved as
+ * written. Any other text that would be read as the syntax is escaped.
+ * @typedef {object} EditorSyntax
+ * @property {string} [name] Name of the syntax. It is always the name given to
+ * `CMS.registerEditorSyntax()`, so it can be omitted.
+ * @property {string} [label] Name to show in messages, like `MDX`. Default: the name.
+ * @property {string} startCharacters Characters a token can start with, like `<{`. Statements are
+ * also read at the start of each block, whatever its first character.
+ * @property {(text: string, index: number, context: { isBlockStart: boolean }) =>
+ * EditorSyntaxToken | null | undefined} readToken Function to read the token at the given index of
+ * the text: `null` for none, or `undefined` for syntax that can’t be read, like an expression that
+ * isn’t closed, in which case the rich text mode is unavailable. `isBlockStart` is `true` at the
+ * start of a block at the top level, where a statement can be read.
+ * @property {string} [escapeCharacters] Characters that start syntax, which are escaped with a
+ * backslash where they are text, like `{`.
+ * @property {(text: string) => boolean} [needsEscape] Function to check if a text has anything
+ * `escape` would escape, which the characters in `escapeCharacters` always do.
+ * @property {(markdown: string, node: EditorSyntaxTextNode) => string} [escape] Function to escape
+ * what `escapeCharacters` can’t, for example with a character reference, after the characters
+ * have been escaped.
+ * @property {boolean} [hasHtml] Whether the Markdown has HTML blocks besides the syntax, so a `<`
+ * may start one. Default: `true`.
+ * @property {(source: string) => boolean} [isStatement] Function to check if the source of a piece
+ * of syntax is a statement, which has a paragraph of its own at the top level. Default: whether the
+ * first token read from it is a `statement`.
+ * @property {(name: string, kind: 'open' | 'close') => string} [formatTag] Function to format a tag
+ * as shown in a warning. Default: `<name>` and `</name>`.
+ * @property {boolean} [allowSplitTags] Whether an opening tag and its closing tag can be in
+ * different paragraphs, which JSX tags can’t. Default: `false`.
+ * @property {EditorSyntaxTags} [tags] How to read and write a tag, for editor components that are
+ * written as tags of the syntax.
+ * @see https://sveltiacms.app/docs/api/editor-syntaxes
+ */
+
+/**
  * Context passed to a custom string transformation function.
  * @typedef {object} StringTransformerContext
  * @property {(string | number)[]} args Arguments given to the transformation in the template, e.g.
