@@ -5,9 +5,10 @@
  * UI, because `public.js` becomes the published `public.d.ts`, and Sveltia UI is bundled, not a
  * dependency of the package, so the declarations can’t refer to it. A syntax registered with
  * `CMS.registerEditorSyntax()` is handed to the text editor as it is, so a member that is typed
- * differently on one side would only fail at run time. Nothing is built from this file: the
- * `svelte-check` run (`pnpm check:svelte`) fails with “Type 'false' does not satisfy the constraint
- * 'true'” at the alias that has drifted.
+ * differently on one side would only fail at run time. Nothing is built from this file: `tsc`
+ * checks it with `jsconfig.types.json` (`pnpm check:types`, part of `pnpm check`), because
+ * `svelte-check` doesn’t check plain `.js` files, and fails with “Type 'false' does not satisfy the
+ * constraint 'true'” at the alias that has drifted.
  *
  * What the two don’t share is written down here: `onInsertComponent` and `extensions` are only in
  * the CMS, `name` is optional in the CMS because `CMS.registerEditorSyntax()` fills it in, and
